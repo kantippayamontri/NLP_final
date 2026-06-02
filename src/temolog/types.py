@@ -38,16 +38,20 @@ class PredicateRecord:
     (predicate, arguments) pair.
 
     Fields:
-        predicate:   canonical verb name ("give", "take", "leave", …)
-        args:        role → lemma mapping, e.g. {"subject": "man", "object": "bag"}
-        time_sec:    when this fact was observed (seconds from video start)
-        frame_index: which frame produced this fact
+        predicate:            canonical verb name ("give", "take", "leave", …)
+        args:                 role → lemma mapping, e.g. {"subject": "man", "object": "bag"}
+        time_sec:             when this fact was observed (seconds from video start)
+        frame_index:          which frame produced this fact
+        raw_predicate:        the original verb lemma before normalization (e.g. "jog")
+        normalization_source: how the predicate was normalized ("manual", "embedding", "unmapped")
     """
 
     predicate: str
     args: dict[str, str]
     time_sec: float
     frame_index: int
+    raw_predicate: str | None = None
+    normalization_source: str | None = None
 
 
 @dataclass(slots=True)
@@ -105,3 +109,21 @@ class MatchResult:
     matched_events: list[EventSpan]
     explanation: str
     confidence: float
+
+
+@dataclass(slots=True)
+class CharadesActionSpan:
+    """One temporal action annotation from the Charades dataset.
+
+    Loaded from ``Charades_v1_train.csv`` / ``Charades_v1_test.csv`` by
+    ``load_charades_actions()`` in ``charades.py``.  The ``predicate`` and
+    ``args`` fields are computed from ``CHARADES_LABEL_MAP``.
+    """
+
+    video_id: str
+    class_id: str
+    label: str
+    start_time: float
+    end_time: float
+    predicate: str | None
+    args: dict[str, str]
