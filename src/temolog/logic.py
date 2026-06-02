@@ -1,6 +1,15 @@
 from temolog.types import PredicateRecord
 
+# ---------------------------------------------------------------------------
+# Core rule-based layer — the heart of TempoLog's NLP contribution.
+#
+# ``dep_to_logic()`` walks the dependency tree of a spaCy-parsed caption and
+# extracts structured ``PredicateRecord`` facts using a small, hand-crafted
+# rule library.  This is *not* a learned model — every rule is inspectable.
+# ---------------------------------------------------------------------------
 
+# Map of surface lemma → canonical predicate name used throughout the system.
+# This tiny inventory keeps the system deterministic and easy to debug.
 VERB_MAP = {
     "hand": "give",
     "give": "give",
@@ -13,6 +22,27 @@ VERB_MAP = {
 
 
 def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord]:
+    """Convert a spaCy-parsed sentence into zero or more structured facts.
+
+    For every verb token whose lemma appears in ``VERB_MAP``, the function
+    examines the token's children using universal dependency labels:
+
+        ``nsubj`` / ``nsubjpass`` → subject       (e.g. "man")
+        ``dobj`` / ``obj``           → direct object (e.g. "bag")
+        ``prep`` → ``pobj``          → recipient ("to") or location ("into" / "in" / "from")
+
+    Each recognised verb-argument pattern becomes one ``PredicateRecord``,
+    tagged with the frame index and timestamp it came from.
+
+    Parameters:
+        doc:         a spaCy ``Doc`` (the result of ``parse_text()``).
+        frame_index: frame position in the video.
+        time_sec:    elapsed seconds since video start.
+
+    Returns:
+        A list of ``PredicateRecord`` — one per matched verb in the sentence.
+        An empty list if no known verb is found.
+    """
     records: list[PredicateRecord] = []
     for token in doc:
         lemma = token.lemma_.lower()
@@ -49,6 +79,7 @@ def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord
         elif predicate in {"enter", "leave", "walk"} and location:
             args["location"] = location
 
+        # Only emit records that have at minimum a subject.
         if args.get("subject"):
             records.append(
                 PredicateRecord(

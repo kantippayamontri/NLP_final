@@ -2,10 +2,38 @@ from temolog.types import EventSpan, MatchResult, QueryPattern
 
 
 def _args_match(event_args: dict[str, str], query_args: dict[str, str]) -> bool:
+    """Check whether an event satisfies a query step's argument requirements.
+
+    All keys present in ``query_args`` must exist in ``event_args`` with the
+    same value.  Extra keys in ``event_args`` are ignored — this allows a
+    query like ``pred=give, subj=man`` to match an event that also carries
+    optional ``recipient`` and ``object`` fields.
+    """
     return all(event_args.get(key) == value for key, value in query_args.items())
 
 
 def match_pattern(video_id: str, events: list[EventSpan], pattern: QueryPattern) -> MatchResult:
+    """Symbolically match a parsed query against a list of video events.
+
+    The matcher works in two modes:
+
+    **Single-event match** (``pattern.operator is None``):
+        Finds the *first* event whose type and args satisfy the query step.
+        No temporal constraint is enforced beyond the event's own boundaries.
+
+    **THEN match** (``pattern.operator == "THEN"``):
+        Finds a pair of events where the first event matches step 1, the
+        second matches step 2, and the second event's ``start_time`` is
+        strictly after the first event's ``end_time``.  The returned window
+        spans from the first event's start to the second's end.
+
+    Returns:
+        A ``MatchResult`` with the matched video segment, the involved events,
+        a human-readable explanation string, and confidence=1.0.
+
+    Raises:
+        ValueError: if no event sequence satisfies the pattern.
+    """
     if pattern.operator is None:
         step = pattern.steps[0]
         for event in events:

@@ -4,6 +4,14 @@ from temolog.types import QueryPattern
 
 
 def _extract_fallback(doc, inherited_subject: str | None = None):
+    """Extract a predicate+args from a spaCy Doc, optionally filling in a missing
+    subject from the first clause of a THEN query ("anaphora light").
+
+    This is called when the second clause of a "and then …" query doesn't
+    produce any PredicateRecords via ``dep_to_logic`` (e.g. because spaCy
+    failed to attach a clear subject).  The inherited subject is carried
+    over from the *first* clause.
+    """
     for token in doc:
         lemma = token.lemma_.lower()
         if lemma not in VERB_MAP:
@@ -46,6 +54,22 @@ def _extract_fallback(doc, inherited_subject: str | None = None):
 
 
 def parse_query(text: str) -> QueryPattern:
+    """Turn a natural-language query into a structured ``QueryPattern``.
+
+    Two query forms are supported:
+    1. **Single-event** — e.g. "a man holds a bag"
+       → one step, operator=None.
+    2. **THEN** — e.g. "a person hands a bag to a woman and then leaves the room"
+       → two steps, operator="THEN".  Splits on ``" then "``, ``"and then"``,
+       or ``"followed by"``.
+
+    The first event's subject is passed to ``_extract_fallback`` so that
+    implicit anaphora (e.g. "and then leaves the room" without an explicit
+    "he") still binds the correct subject.
+
+    Returns:
+        A ``QueryPattern`` ready to feed to ``match_pattern()``.
+    """
     lowered = text.lower()
     if " then " in lowered or "and then" in lowered or "followed by" in lowered:
         if "followed by" in lowered:

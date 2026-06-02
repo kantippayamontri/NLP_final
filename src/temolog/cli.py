@@ -8,6 +8,17 @@ from temolog.types import EventSpan
 
 
 def main() -> None:
+    """Minimal CLI entry point for testing the matcher with pre-computed events.
+
+    Invocation:
+        python -m temolog.cli \\
+            --events artifacts/events/demo.json \\
+            --query "a man gives a bag to a woman and then leaves the room" \\
+            --video-id demo
+
+    The events JSON file must be a list of dicts matching the ``EventSpan``
+    fields (type, args, start_time, end_time, frame_start, frame_end).
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument("--events", required=True)
     parser.add_argument("--query", required=True)
