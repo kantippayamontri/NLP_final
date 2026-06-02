@@ -127,3 +127,22 @@ class CharadesActionSpan:
     end_time: float
     predicate: str | None
     args: dict[str, str]
+
+
+@dataclass(slots=True)
+class QueryResult:
+    """Unified result returned by either the symbolic matcher or the RAG/LLM fallback.
+
+    Fields:
+        route:       which path answered the question ("symbolic" or "rag")
+        answer:      best timestamp or time window, or None if no confident answer
+        explanation: human-readable reason for the answer
+        confidence:  0.0–1.0 score
+        evidence:    list of supporting strings (e.g. matched events or retrieved captions)
+    """
+
+    route: str
+    answer: str | None
+    explanation: str
+    confidence: float
+    evidence: list[str]

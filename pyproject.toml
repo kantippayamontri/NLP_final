@@ -12,6 +12,7 @@ dependencies = [
   "torch>=2.3.0",
   "sentence-transformers>=3.0.0",
   "moviepy>=1.0.3",
+  "openai>=1.30.0",
   "pytest>=8.2.0",
 ]
 
