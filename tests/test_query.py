@@ -8,3 +8,9 @@ def test_parse_then_query_into_two_steps():
     assert len(pattern.steps) == 2
     assert pattern.steps[0]["predicate"] == "give"
     assert pattern.steps[1]["predicate"] == "leave"
+
+
+def test_parse_query_normalizes_synonym_to_canonical_predicate():
+    pattern = parse_query("a person is jogging")
+
+    assert pattern.steps[0]["predicate"] == "walk"

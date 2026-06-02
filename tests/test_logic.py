@@ -16,3 +16,12 @@ def test_extract_leave_predicate():
 
     assert records[0].predicate == "leave"
     assert records[0].args["subject"] == "man"
+
+
+def test_extract_jogging_predicate_normalizes_to_walk():
+    doc = parse_text("A person is jogging.")
+    records = dep_to_logic(doc, frame_index=0, time_sec=0.0)
+
+    assert records[0].predicate == "walk"
+    assert records[0].raw_predicate == "jog"
+    assert records[0].normalization_source == "manual"

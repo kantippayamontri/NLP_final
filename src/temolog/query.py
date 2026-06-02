@@ -1,20 +1,21 @@
-from temolog.logic import VERB_MAP, dep_to_logic
+from temolog.logic import SUPPORTED_ACTIONS, VERB_MAP, dep_to_logic
+from temolog.normalization import normalize_action_text
 from temolog.parsing import parse_text
 from temolog.types import QueryPattern
 
 
-def _extract_fallback(doc, inherited_subject: str | None = None):
-    """Extract a predicate+args from a spaCy Doc, optionally filling in a missing
-    subject from the first clause of a THEN query ("anaphora light").
+def _normalize_step(step: dict[str, object]) -> dict[str, object]:
+    normalized = normalize_action_text(str(step["predicate"]))
+    return {
+        "predicate": normalized["predicate"] or step["predicate"],
+        "args": step["args"],
+    }
 
-    This is called when the second clause of a "and then …" query doesn't
-    produce any PredicateRecords via ``dep_to_logic`` (e.g. because spaCy
-    failed to attach a clear subject).  The inherited subject is carried
-    over from the *first* clause.
-    """
+
+def _extract_fallback(doc, inherited_subject: str | None = None):
     for token in doc:
         lemma = token.lemma_.lower()
-        if lemma not in VERB_MAP:
+        if lemma not in SUPPORTED_ACTIONS:
             continue
 
         subject = None
@@ -34,16 +35,19 @@ def _extract_fallback(doc, inherited_subject: str | None = None):
                 elif prep in {"into", "in", "from", "toward", "towards"}:
                     location = pobj
 
-        predicate = VERB_MAP[lemma]
+        normalized = normalize_action_text(lemma)
+        predicate = VERB_MAP.get(lemma, normalized["predicate"])
+        if predicate is None:
+            continue
+
         args: dict[str, str] = {"subject": subject} if subject else {}
         if predicate == "give":
             if direct_object:
                 args["object"] = direct_object
             if recipient:
                 args["recipient"] = recipient
-        elif predicate in {"take", "hold"}:
-            if direct_object:
-                args["object"] = direct_object
+        elif predicate in {"take", "hold", "put", "open", "close"} and direct_object:
+            args["object"] = direct_object
         elif predicate in {"enter", "leave", "walk"} and location:
             args["location"] = location
 
@@ -54,22 +58,6 @@ def _extract_fallback(doc, inherited_subject: str | None = None):
 
 
 def parse_query(text: str) -> QueryPattern:
-    """Turn a natural-language query into a structured ``QueryPattern``.
-
-    Two query forms are supported:
-    1. **Single-event** — e.g. "a man holds a bag"
-       → one step, operator=None.
-    2. **THEN** — e.g. "a person hands a bag to a woman and then leaves the room"
-       → two steps, operator="THEN".  Splits on ``" then "``, ``"and then"``,
-       or ``"followed by"``.
-
-    The first event's subject is passed to ``_extract_fallback`` so that
-    implicit anaphora (e.g. "and then leaves the room" without an explicit
-    "he") still binds the correct subject.
-
-    Returns:
-        A ``QueryPattern`` ready to feed to ``match_pattern()``.
-    """
     lowered = text.lower()
     if " then " in lowered or "and then" in lowered or "followed by" in lowered:
         if "followed by" in lowered:
@@ -79,9 +67,7 @@ def parse_query(text: str) -> QueryPattern:
         else:
             parts = lowered.split(" then ", maxsplit=1)
 
-        first_records = dep_to_logic(parse_text(parts[0]), frame_index=0, time_sec=0.0)
-        first = first_records[0]
-
+        first = dep_to_logic(parse_text(parts[0]), frame_index=0, time_sec=0.0)[0]
         second_records = dep_to_logic(parse_text(parts[1]), frame_index=1, time_sec=1.0)
         if second_records:
             second = second_records[0]
@@ -91,11 +77,11 @@ def parse_query(text: str) -> QueryPattern:
 
         return QueryPattern(
             steps=[
-                {"predicate": first.predicate, "args": first.args},
-                {"predicate": second.predicate, "args": second.args},
+                _normalize_step({"predicate": first.predicate, "args": first.args}),
+                _normalize_step({"predicate": second.predicate, "args": second.args}),
             ],
             operator="THEN",
         )
 
     single = dep_to_logic(parse_text(lowered), frame_index=0, time_sec=0.0)[0]
-    return QueryPattern(steps=[{"predicate": single.predicate, "args": single.args}], operator=None)
+    return QueryPattern(steps=[_normalize_step({"predicate": single.predicate, "args": single.args})], operator=None)
