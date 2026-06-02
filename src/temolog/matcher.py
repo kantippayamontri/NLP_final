@@ -1,15 +1,22 @@
 from temolog.types import EventSpan, MatchResult, QueryPattern
 
 
+_GENERIC_SUBJECTS = {"he", "she", "they", "someone", "somebody", "a person", "the person", "the man", "the woman", "a man", "a woman"}
+
+
 def _args_match(event_args: dict[str, str], query_args: dict[str, str]) -> bool:
     """Check whether an event satisfies a query step's argument requirements.
 
     All keys present in ``query_args`` must exist in ``event_args`` with the
-    same value.  Extra keys in ``event_args`` are ignored — this allows a
-    query like ``pred=give, subj=man`` to match an event that also carries
-    optional ``recipient`` and ``object`` fields.
+    same value, *except* generic pronouns ("he", "she", "someone", …) which
+    match any subject.  Extra keys in ``event_args`` are ignored.
     """
-    return all(event_args.get(key) == value for key, value in query_args.items())
+    for key, value in query_args.items():
+        if key == "subject" and value in _GENERIC_SUBJECTS:
+            continue
+        if event_args.get(key) != value:
+            return False
+    return True
 
 
 def match_pattern(video_id: str, events: list[EventSpan], pattern: QueryPattern) -> MatchResult:

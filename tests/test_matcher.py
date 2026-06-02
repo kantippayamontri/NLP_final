@@ -28,3 +28,12 @@ def test_match_pattern_preserves_subject_binding_for_then_queries():
     assert "give" in result.explanation
     assert result.start_time == 3.0
     assert result.end_time == 15.0
+
+
+def test_match_pattern_generic_pronoun_matches_any_subject():
+    events = [EventSpan("sit", {"subject": "man"}, 0.0, 2.0, 0, 2)]
+    pattern = QueryPattern(steps=[{"predicate": "sit", "args": {"subject": "he"}}], operator=None)
+
+    result = match_pattern("demo", events, pattern)
+    assert result.start_time == 0.0
+    assert result.end_time == 2.0
