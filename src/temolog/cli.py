@@ -7,6 +7,11 @@ from temolog.query import parse_query
 from temolog.types import EventSpan
 
 
+def load_events_from_path(event_path: Path) -> list[EventSpan]:
+    payload = json.loads(event_path.read_text())
+    return [EventSpan(**item) for item in payload]
+
+
 def main() -> None:
     """Minimal CLI entry point for testing the matcher with pre-computed events.
 
@@ -25,8 +30,7 @@ def main() -> None:
     parser.add_argument("--video-id", default="demo")
     args = parser.parse_args()
 
-    payload = json.loads(Path(args.events).read_text())
-    events = [EventSpan(**item) for item in payload]
+    events = load_events_from_path(Path(args.events))
     pattern = parse_query(args.query)
     result = match_pattern(args.video_id, events, pattern)
     print(result.explanation)
