@@ -8,20 +8,37 @@ def _extract_fallback(doc, inherited_subject: str | None = None):
         lemma = token.lemma_.lower()
         if lemma not in VERB_MAP:
             continue
-        predicate = VERB_MAP[lemma]
-        args: dict[str, str] = {}
+
+        subject = None
+        direct_object = None
+        recipient = None
+        location = None
         for child in token.children:
             if child.dep_ in {"nsubj", "nsubjpass"}:
-                args["subject"] = child.lemma_.lower()
+                subject = child.lemma_.lower()
             elif child.dep_ in {"dobj", "obj"}:
-                args["object"] = child.lemma_.lower()
+                direct_object = child.lemma_.lower()
             elif child.dep_ == "prep":
                 prep = child.lemma_.lower()
                 pobj = next((grand.lemma_.lower() for grand in child.children if grand.dep_ == "pobj"), None)
-                if prep == "to" and pobj:
-                    args["recipient"] = pobj
-                elif prep in {"into", "in", "from", "toward", "towards"} and pobj:
-                    args["location"] = pobj
+                if prep == "to":
+                    recipient = pobj
+                elif prep in {"into", "in", "from", "toward", "towards"}:
+                    location = pobj
+
+        predicate = VERB_MAP[lemma]
+        args: dict[str, str] = {"subject": subject} if subject else {}
+        if predicate == "give":
+            if direct_object:
+                args["object"] = direct_object
+            if recipient:
+                args["recipient"] = recipient
+        elif predicate in {"take", "hold"}:
+            if direct_object:
+                args["object"] = direct_object
+        elif predicate in {"enter", "leave", "walk"} and location:
+            args["location"] = location
+
         if inherited_subject and "subject" not in args:
             args["subject"] = inherited_subject
         return predicate, args
