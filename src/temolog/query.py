@@ -83,5 +83,11 @@ def parse_query(text: str) -> QueryPattern:
             operator="THEN",
         )
 
-    single = dep_to_logic(parse_text(lowered), frame_index=0, time_sec=0.0)[0]
-    return QueryPattern(steps=[_normalize_step({"predicate": single.predicate, "args": single.args})], operator=None)
+    single_records = dep_to_logic(parse_text(lowered), frame_index=0, time_sec=0.0)
+    if single_records:
+        single = single_records[0]
+        step = _normalize_step({"predicate": single.predicate, "args": single.args})
+    else:
+        pred, args = _extract_fallback(parse_text(lowered))
+        step = {"predicate": pred, "args": args}
+    return QueryPattern(steps=[step], operator=None)

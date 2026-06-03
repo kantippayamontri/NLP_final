@@ -1,0 +1,4 @@
+1. Actually sampling frames from data/Charades_v1_480/*.mp4
+2. Running BLIP on those frames
+3. Generating cached captions + events
+4. Evaluating against Charades annotations

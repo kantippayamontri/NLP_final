@@ -19,7 +19,9 @@ Current video search tools (e.g., YouTube, surveillance systems) cannot answer *
 
 **Solution:**  
 TempoLog treats video as a **temporal text document**. Using **NLP techniques** (no custom vision training), we:
-- Convert video frames to text captions (BLIP).
+- Convert video frames to text captions using a **dual‑model strategy**:
+  - **BLIP** (`Salesforce/blip-image-captioning-base`) for concise captions that feed the symbolic reasoning path.
+  - **Florence‑2** (`florence-community/Florence-2-base`) for rich, detailed captions that power the RAG + LLM fallback path.
 - Parse each caption into a **dependency tree** (spaCy).
 - **Normalize** parsed actions into a shared canonical predicate vocabulary (e.g., `jogging` → `walk`).
 - Convert dependency trees into **logical predicates** (e.g., `give(man, woman, bag)`).
@@ -69,39 +71,42 @@ Video (.mp4)
     ▼ [Frame sampling: 5 fps]
 Frames
     │
-    ▼ [BLIP image captioning]
-Captions (sentences)
+    ├──── ▼ [BLIP image captioning] ────► Short captions (symbolic path)
     │
-    ▼ [spaCy dependency parsing]
-Dependency trees
-    │
-    ▼ [Rule‑based logic converter]
-Raw predicates: jogging(agent), holding(agent, object)
-    │
-    ▼ [Normalization layer]
-Canonical predicates: walk(subject), hold(subject, object)
-    │
-    ▼ [Temporal knowledge graph store]
-List of events with start/end frame indices
-    │
-    ▼ [Query processor]
-NL query → dependency parse → temporal logic pattern
-    │
-    ▼ [Hybrid router]
-Action query? ──► Symbolic matcher (fast, explainable)
-Detail query? ──► RAG + LLM (deep, flexible)
-    │
-    ▼ [Output]
-Video clip(s) with explanation
+    └──── ▼ [Florence‑2 captioning] ────► Rich captions (RAG path)
+         │
+         ▼ [spaCy dependency parsing]
+    Dependency trees
+         │
+         ▼ [Rule‑based logic converter]
+    Raw predicates: jogging(agent), holding(agent, object)
+         │
+         ▼ [Normalization layer]
+    Canonical predicates: walk(subject), hold(subject, object)
+         │
+         ▼ [Temporal knowledge graph store]
+    List of events with start/end frame indices
+         │
+         ▼ [Query processor]
+    NL query → dependency parse → temporal logic pattern
+         │
+         ▼ [Hybrid router]
+    Action query? ──► Symbolic matcher (fast, explainable)
+    Detail query? ──► RAG + LLM (deep, flexible)
+         │
+         ▼ [Output]
+    Video clip(s) with explanation
 ```
 
 ### 3.2 Detailed Steps
 
 #### Step 1: Frame Sampling & Captioning
-- **Sampling rate:** 5 frames per second (configurable).
-- **Model:** BLIP (`Salesforce/blip-image-captioning-base`). Pretrained multimodal model, treated as a black‑box sentence generator. No fine‑tuning.
-- **Caching:** Captions are cached to JSON after first run to avoid re‑generation.
-- **Output per frame:** A short English sentence, e.g., *“A man sitting in a chair.”*
+- **Sampling rate:** 5 frames per second (configurable via `--fps`).
+- **Dual‑model strategy:**
+  - **Symbolic path:** BLIP (`Salesforce/blip-image-captioning-base`, ~224M params). Produces short, simple captions (5‑10 words) ideal for dependency parsing and predicate extraction.
+  - **RAG path:** Florence‑2 (`florence-community/Florence-2-base`, ~231M params). Uses `<MORE_DETAILED_CAPTION>` task prompt. Produces rich, multi‑sentence descriptions (50‑100 words) that improve SBERT retrieval relevance and LLM answer quality.
+- **Caching:** Captions are cached to JSON after first run to avoid re‑generation. Cache key includes model name (`{video_id}_{model}.json`).
+- **Output per frame:** A short sentence (BLIP) or detailed paragraph (Florence‑2).
 
 #### Step 2: Dependency Parsing
 - **Tool:** spaCy (`en_core_web_sm`).
@@ -180,9 +185,10 @@ We implement a **hybrid query router** that decides which path to use:
 
 **RAG + LLM Fallback (deep, flexible):**
 1. Triggered for detailed scene questions (e.g., “when is the man in front of the computer?”).
-2. Retrieves top‑k frame captions using Sentence‑BERT cosine similarity.
-3. Passes retrieved captions + query to an LLM (OpenAI GPT‑4o‑mini) for final answer extraction.
-4. Returns timestamped answer with supporting evidence.
+2. Uses **Florence‑2 captions** — their rich detail improves SBERT retrieval relevance.
+3. Retrieves top‑k frame captions using Sentence‑BERT cosine similarity.
+4. Passes retrieved captions + query to an LLM (OpenAI GPT‑4o‑mini) for final answer extraction.
+5. Returns timestamped answer with supporting evidence.
 
 Both paths return a unified `QueryResult` with: `route`, `answer`, `explanation`, `confidence`, `evidence`.
 
@@ -253,7 +259,7 @@ Charades annotations provide temporal action boundaries. We evaluate by:
 | April 17 | Chain of Thought / Tree of Thought | Temporal reasoning analogous to CoT over events |
 | April 17 | Agent systems (optional) | Hybrid router acts as a simple decision agent |
 | May 29 | Structural parsing with BIO | Temporal BIO for action boundaries (simplified) |
-| May 29 | Multimodal Transformers | BLIP is a multimodal model (off‑the‑shelf) |
+| May 29 | Multimodal Transformers | BLIP + Florence‑2 are multimodal models (off‑the‑shelf) |
 | May 29 | Model compression (optional) | Not required; focus on reasoning |
 
 **Key differentiator:** We explicitly implement **symbolic inference over temporal knowledge graphs** with a **semantic normalization layer** and a **hybrid query router** – combining pure NLP reasoning with modern retrieval‑augmented generation.
@@ -267,13 +273,14 @@ Charades annotations provide temporal action boundaries. We evaluate by:
 
 | Week | Tasks |
 |------|-------|
-| **Week 1** | Set up frame sampling + BLIP captioning pipeline. Run on Charades videos. Cache captions. Build Charades CSV adapter. |
+| **Week 1** | Set up frame sampling + BLIP + Florence‑2 captioning pipeline. Run on Charades videos. Cache captions. Build Charades CSV adapter. |
 | **Week 2** | Implement dependency parsing (spaCy) and rule‑based logic converter. Add normalization layer (manual aliases + embedding fallback). Build temporal event list with time‑based merging. |
 | **Week 3** | Implement query parser, hybrid router, and pattern matcher. Add generic pronoun support. Integrate RAG + LLM fallback. Build CLI demo. |
 | **Week 4** | Create baseline (embedding retrieval). Run evaluation on Charades queries. Compare symbolic vs. RAG paths. Prepare presentation and demo video. |
 
 **Risk mitigation:**  
 - BLIP captioning may be slow → cache captions after first run.  
+- Florence‑2 captioning is slower than BLIP (rich output + beam search default) → reduced to greedy decoding + token limit for speed; used only when `--model florence2` is specified.  
 - Dependency parsing errors on long sentences → BLIP captions are usually short; we handle acl/xcomp participles with head‑noun fallback.  
 - Synonym variability → normalization layer with manual aliases + embedding fallback.  
 - Complex queries may require more rules → start with 10 canonical predicates, expand as needed.  

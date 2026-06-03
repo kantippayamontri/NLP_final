@@ -3,68 +3,129 @@ from dataclasses import asdict
 from pathlib import Path
 
 from PIL import Image
-from transformers import BlipForConditionalGeneration, BlipProcessor
+from transformers import (
+    AutoProcessor,
+    BlipForConditionalGeneration,
+    BlipProcessor,
+    Florence2ForConditionalGeneration,
+)
 
 from temolog.types import CaptionRecord
 
-# ---------------------------------------------------------------------------
-# Captioning pipeline
-# ---------------------------------------------------------------------------
-# 1. sample_video_frames()  → raw frame dicts
-# 2. generate_captions()    → CaptionRecord list (expensive — runs BLIP)
-# 3. save_captions()        → persist to JSON to avoid re-running BLIP
-# 4. load_cached_captions() → reload from JSON for downstream modules
-# ---------------------------------------------------------------------------
-
 
 def load_cached_captions(cache_path: Path) -> list[CaptionRecord]:
-    """Reload previously generated captions from a JSON cache file.
-
-    If the cache file doesn't exist (first run) simply returns an empty list.
-    """
     if not cache_path.exists():
         return []
     payload = json.loads(cache_path.read_text())
-    return [CaptionRecord(**item) for item in payload]
+    records = []
+    for item in payload:
+        if "model" not in item:
+            item["model"] = "blip"
+        records.append(CaptionRecord(**item))
+    return records
 
 
 def save_captions(cache_path: Path, captions: list[CaptionRecord]) -> None:
-    """Persist a list of CaptionRecord objects to a JSON cache file."""
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache_path.write_text(json.dumps([asdict(item) for item in captions], indent=2))
 
 
-def generate_captions(video_id: str, frames: list[dict[str, object]]) -> list[CaptionRecord]:
-    """Run BLIP image captioning on each sampled frame.
+# ---------------------------------------------------------------------------
+# Model loading (lazy — loaded once per process)
+# ---------------------------------------------------------------------------
 
-    For every frame dict (from ``sample_video_frames()``):
-        1. Convert BGR numpy array → RGB PIL Image.
-        2. Encode with BLIP processor.
-        3. Generate up to 30 tokens with the BLIP model.
-        4. Decode the output tokens into an English caption.
-        5. Wrap everything in a ``CaptionRecord``.
+_blip_processor: BlipProcessor | None = None
+_blip_model: BlipForConditionalGeneration | None = None
 
-    Returns a list with one CaptionRecord per input frame, preserving the
-    original frame_index and time_sec from sampling.
 
-    Note: this function downloads the BLIP model on first call (~1 GB) and
-    runs on CPU by default.
-    """
-    processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base")
-    model = BlipForConditionalGeneration.from_pretrained("Salesforce/blip-image-captioning-base")
+def _load_blip() -> tuple[BlipProcessor, BlipForConditionalGeneration]:
+    global _blip_processor, _blip_model
+    if _blip_processor is None:
+        _blip_processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base")
+        _blip_model = BlipForConditionalGeneration.from_pretrained(
+            "Salesforce/blip-image-captioning-base", device_map="auto"
+        )
+    return _blip_processor, _blip_model
+
+
+_florence2_processor: AutoProcessor | None = None
+_florence2_model: Florence2ForConditionalGeneration | None = None
+
+
+def _load_florence2():
+    global _florence2_processor, _florence2_model
+    if _florence2_processor is None:
+        model_id = "florence-community/Florence-2-base"
+        _florence2_processor = AutoProcessor.from_pretrained(model_id, trust_remote_code=True)
+        _florence2_model = Florence2ForConditionalGeneration.from_pretrained(
+            model_id, trust_remote_code=True, device_map="auto"
+        )
+    return _florence2_processor, _florence2_model
+
+
+# ---------------------------------------------------------------------------
+# Caption generation (per-frame)
+# ---------------------------------------------------------------------------
+
+TASK_PROMPT = "<MORE_DETAILED_CAPTION>" # for detailed description
+
+
+def _generate_blip(
+    processor: BlipProcessor,
+    model: BlipForConditionalGeneration,
+    image: Image.Image,
+) -> str:
+    inputs = processor(images=image, return_tensors="pt").to(model.device)
+    output = model.generate(**inputs, max_new_tokens=100)
+    return processor.decode(output[0], skip_special_tokens=True)
+
+
+def _generate_florence2(
+    processor,
+    model: Florence2ForConditionalGeneration,
+    image: Image.Image,
+) -> str:
+    inputs = processor(text=TASK_PROMPT, images=image, return_tensors="pt").to(model.device)
+    generated_ids = model.generate(**inputs, max_new_tokens=100, num_beams=3)
+    generated_text = processor.batch_decode(generated_ids, skip_special_tokens=False)[0]
+    parsed = processor.post_process_generation(
+        generated_text, task=TASK_PROMPT, image_size=image.size
+    )
+    return parsed[TASK_PROMPT]
+
+
+# ---------------------------------------------------------------------------
+# Public API
+# ---------------------------------------------------------------------------
+
+
+def generate_captions(
+    video_id: str,
+    frames: list[dict[str, object]],
+    *,
+    model: str = "blip",
+) -> list[CaptionRecord]:
+    if model == "blip":
+        processor, _model = _load_blip()
+        generate_fn = _generate_blip
+    elif model == "florence2":
+        processor, _model = _load_florence2()
+        generate_fn = _generate_florence2
+    else:
+        raise ValueError(f"Unknown captioning model: {model!r}. Use 'blip' or 'florence2'.")
+
     captions: list[CaptionRecord] = []
 
     for frame_info in frames:
         image = Image.fromarray(frame_info["frame"][:, :, ::-1])
-        inputs = processor(images=image, return_tensors="pt")
-        output = model.generate(**inputs, max_new_tokens=30)
-        text = processor.decode(output[0], skip_special_tokens=True)
+        text = generate_fn(processor, _model, image)
         captions.append(
             CaptionRecord(
                 video_id=video_id,
                 frame_index=int(frame_info["frame_index"]),
                 time_sec=float(frame_info["time_sec"]),
                 text=text,
+                model=model,
             )
         )
 

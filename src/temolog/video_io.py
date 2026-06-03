@@ -3,7 +3,7 @@ from pathlib import Path
 import cv2
 
 
-def sample_video_frames(video_path: Path, fps: int = 1) -> list[dict[str, object]]:
+def sample_video_frames(video_path: Path, fps: int = 5) -> list[dict[str, object]]:
     """Read a video and return one frame per second (default 1 fps).
 
     Opens the video with OpenCV, reads every frame, but only keeps 1 frame

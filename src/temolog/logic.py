@@ -16,6 +16,11 @@ VERB_MAP = {
     "sit": "sit",
     "stand": "stand",
     "put": "put",
+    "watch": "watch",
+    "eat": "eat",
+    "drink": "eat",
+    "throw": "throw",
+    "carry": "carry",
 }
 
 SUPPORTED_ACTIONS = set(VERB_MAP) | set(MANUAL_ALIASES)
@@ -26,7 +31,14 @@ def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord
     for token in doc:
         lemma = token.lemma_.lower()
         if lemma not in SUPPORTED_ACTIONS:
-            continue
+            if token.pos_ == "VERB":
+                normalized = normalize_action_text(lemma)
+                if normalized["predicate"]:
+                    lemma = normalized["predicate"]
+                else:
+                    continue
+            else:
+                continue
 
         subject = None
         direct_object = None
@@ -42,8 +54,11 @@ def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord
                 pobj = next((grand.lemma_.lower() for grand in child.children if grand.dep_ == "pobj"), None)
                 if prep == "to":
                     recipient = pobj
-                elif prep in {"into", "in", "from", "toward", "towards"}:
+                elif prep in {"into", "in", "from", "toward", "towards", "at"}:
                     location = pobj
+
+        if subject is None and token.dep_ in {"acl", "xcomp"} and token.head.pos_ in {"NOUN", "PROPN"}:
+            subject = token.head.lemma_.lower()
 
         normalized = normalize_action_text(lemma)
         predicate = VERB_MAP.get(lemma, normalized["predicate"])
@@ -56,7 +71,7 @@ def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord
                 args["object"] = direct_object
             if recipient:
                 args["recipient"] = recipient
-        elif predicate in {"take", "hold", "put", "open", "close"} and direct_object:
+        elif predicate in {"take", "hold", "put", "open", "close", "watch", "eat", "throw", "carry"} and direct_object:
             args["object"] = direct_object
         elif predicate in {"enter", "leave", "walk"} and location:
             args["location"] = location

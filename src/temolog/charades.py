@@ -1,15 +1,8 @@
 import csv
 from pathlib import Path
 
+from temolog.normalization import normalize_action_text
 from temolog.types import CharadesActionSpan
-
-CHARADES_LABEL_MAP = {
-    "Holding a bag": ("hold", {"subject": "person", "object": "bag"}),
-    "Taking a bag from somewhere": ("take", {"subject": "person", "object": "bag"}),
-    "Walking through a doorway": ("walk", {"subject": "person"}),
-    "Opening a refrigerator": ("open", {"subject": "person", "object": "refrigerator"}),
-    "Closing a refrigerator": ("close", {"subject": "person", "object": "refrigerator"}),
-}
 
 
 def load_charades_class_labels(classes_path: Path) -> dict[str, str]:
@@ -22,9 +15,20 @@ def load_charades_class_labels(classes_path: Path) -> dict[str, str]:
     return labels
 
 
+_LABEL_CACHE: dict[str, dict[str, object]] = {}
+
+
 def map_charades_label(label: str) -> dict[str, object]:
-    predicate, args = CHARADES_LABEL_MAP.get(label, (None, {"subject": "person"}))
-    return {"predicate": predicate, "args": args}
+    """Map a Charades label string to a canonical predicate using SBERT embedding.
+
+    Results are cached per label to avoid recomputing embeddings.
+    """
+    if label not in _LABEL_CACHE:
+        result = normalize_action_text(label)
+        pred = result["predicate"]
+        _LABEL_CACHE[label] = {"predicate": pred, "args": {"subject": "person"}}
+
+    return _LABEL_CACHE[label]
 
 
 def _parse_actions_field(actions: str) -> list[tuple[str, float, float]]:

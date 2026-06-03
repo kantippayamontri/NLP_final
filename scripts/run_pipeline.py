@@ -1,5 +1,5 @@
+import argparse
 from pathlib import Path
-import sys
 
 from temolog.video_io import sample_video_frames
 from temolog.captioning import generate_captions, save_captions, load_cached_captions
@@ -15,10 +15,10 @@ CHARADES_CSV = Path("data/Charades/Charades_v1_train.csv")
 CHARADES_CLASSES = Path("data/Charades/Charades_v1_classes.txt")
 
 
-def run_pipeline(video_id: str, video_path: Path | None = None):
+def run_pipeline(video_id: str, video_path: Path | None = None, model: str = "blip"):
     if video_path is None:
         video_path = VIDEO_DIR / f"{video_id}.mp4"
-    caption_cache = CAPTION_DIR / f"{video_id}.json"
+    caption_cache = CAPTION_DIR / f"{video_id}_{model}.json"
 
     # 1. Sample frames
     print(f"1. Sampling frames from {video_path}...")
@@ -26,12 +26,12 @@ def run_pipeline(video_id: str, video_path: Path | None = None):
     print(f"   Sampled {len(frames)} frames")
 
     # 2. Generate or load captions
-    print("2. Generating BLIP captions...")
+    print(f"2. Generating captions ({model})...")
     if caption_cache.exists():
         captions = load_cached_captions(caption_cache)
         print(f"   Loaded {len(captions)} cached captions")
     else:
-        captions = generate_captions(video_id, frames)
+        captions = generate_captions(video_id, frames, model=model)
         save_captions(caption_cache, captions)
         print(f"   Generated and cached {len(captions)} captions")
 
@@ -40,9 +40,18 @@ def run_pipeline(video_id: str, video_path: Path | None = None):
     predicates = []
     for cap in captions:
         doc = parse_text(cap.text)
+        # for token in doc:
+        #     print(f"{token.text:12} {token.pos_:8} {token.dep_:12} {token.head.text}")
+        # print(cap.text)
+        # print(doc)
+        # exit()
         preds = dep_to_logic(doc, frame_index=cap.frame_index, time_sec=cap.time_sec)
         predicates.extend(preds)
     print(f"   Extracted {len(predicates)} predicates")
+
+    # for _ in predicates:
+    #     print(_)
+    # exit()
 
     # 4. Merge into events
     print("4. Merging predicates into events...")
@@ -54,6 +63,8 @@ def run_pipeline(video_id: str, video_path: Path | None = None):
     # 5. Load Charades ground truth
     print("5. Loading Charades ground truth...")
     annotations = load_charades_actions(CHARADES_CSV, CHARADES_CLASSES)
+    for _ in annotations:
+        print(_)
     video_annotations = [a for a in annotations if a.video_id == video_id]
     print(f"   Found {len(video_annotations)} annotated actions")
     for a in video_annotations:
@@ -69,8 +80,13 @@ def run_pipeline(video_id: str, video_path: Path | None = None):
 
 
 if __name__ == "__main__":
-    raw_arg = sys.argv[1] if len(sys.argv) > 1 else "001YG"
+    parser = argparse.ArgumentParser(description="Run the full TempoLog pipeline on a video")
+    parser.add_argument("video", nargs="?", default="001YG", help="Video ID or path to .mp4")
+    parser.add_argument("--model", choices=["blip", "florence2"], default="blip",
+                        help="Captioning model (default: blip)")
+    args = parser.parse_args()
 
+    raw_arg = args.video
     if Path(raw_arg).exists():
         video_path = Path(raw_arg)
         video_id = video_path.stem
@@ -78,4 +94,4 @@ if __name__ == "__main__":
         video_id = Path(raw_arg).stem
         video_path = VIDEO_DIR / f"{video_id}.mp4"
 
-    run_pipeline(video_id, video_path)
+    run_pipeline(video_id, video_path, model=args.model)

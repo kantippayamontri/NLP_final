@@ -27,6 +27,7 @@ class CaptionRecord:
     frame_index: int
     time_sec: float
     text: str
+    model: str = "blip"
 
 
 @dataclass(slots=True)

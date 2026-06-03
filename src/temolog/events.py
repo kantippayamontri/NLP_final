@@ -12,6 +12,13 @@ def merge_predicates_to_events(predicates: list[PredicateRecord]) -> list[EventS
         return []
 
     ordered = sorted(predicates, key=lambda item: item.time_sec)
+    # # inside `merge_predicates_to_events` immediately after `ordered = ...`
+    # for i, rec in enumerate(ordered):
+    #     print(f"{i:03d} {rec.time_sec:.2f}s frame={rec.frame_index} "
+    #         f"pred={rec.predicate} args={rec.args} raw={rec.raw_predicate} "
+    #         f"norm={rec.normalization_source}")
+    # exit()
+
     events: list[EventSpan] = []
     current = ordered[0]
     start_time = current.time_sec

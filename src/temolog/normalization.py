@@ -10,6 +10,13 @@ CANONICAL_PREDICATES = {
     "close": "person closing an object",
     "sit": "person sitting",
     "stand": "person standing",
+    "give": "person giving an object to another person",
+    "leave": "person leaving a room or space",
+    "enter": "person entering a room or space",
+    "watch": "person watching a screen or object",
+    "eat": "person eating or drinking",
+    "throw": "person throwing an object",
+    "carry": "person carrying an object while walking",
 }
 
 MANUAL_ALIASES = {
@@ -29,6 +36,11 @@ MANUAL_ALIASES = {
     "closing": "close",
     "sitting": "sit",
     "standing": "stand",
+    "watching": "watch",
+    "eating": "eat",
+    "drinking": "eat",
+    "throwing": "throw",
+    "carrying": "carry",
 }
 
 _MODEL = None
@@ -56,6 +68,34 @@ def _nearest_canonical_predicate(text: str, threshold: float = 0.55) -> tuple[st
 
 
 def normalize_action_text(text: str, threshold: float = 0.55) -> dict[str, str | float | None]:
+    """Normalize a surface action string to a canonical predicate.
+
+    Strategy:
+    1. Normalize input (`strip` + `lower`).
+    2. If the normalized text appears in `MANUAL_ALIASES`, return the
+       corresponding predicate immediately with `source: "manual"` and
+       `score: 1.0`.
+    3. Otherwise, compute embedding similarity against the
+       `CANONICAL_PREDICATES` descriptions using a cached
+       `SentenceTransformer` model. If the best match exceeds
+       `threshold`, return that predicate with `source: "embedding"`
+       and the similarity `score`.
+    4. If no match passes the threshold, return
+       `{"predicate": None, "source": "unmapped", "score": <best>}`.
+
+    Returns:
+        dict with keys:
+          - "predicate": canonical predicate name or None
+          - "source": one of "manual", "embedding", or "unmapped"
+          - "score": float similarity (1.0 for manual alias matches)
+
+    Examples:
+        >>> normalize_action_text("walking")
+        {"predicate": "walk", "source": "manual", "score": 1.0}
+
+        >>> normalize_action_text("jog quickly")
+        {"predicate": "walk", "source": "embedding", "score": 0.72}
+    """
     lowered = text.strip().lower()
     if lowered in MANUAL_ALIASES:
         return {"predicate": MANUAL_ALIASES[lowered], "source": "manual", "score": 1.0}

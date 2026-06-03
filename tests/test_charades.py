@@ -1,13 +1,30 @@
 from pathlib import Path
 
-from temolog.charades import load_charades_actions, map_charades_label
+from temolog.charades import _LABEL_CACHE, load_charades_actions, map_charades_label
 
 
-def test_map_charades_label_returns_canonical_predicate_and_object():
+def test_map_charades_label_auto_maps_known_action():
     mapped = map_charades_label("Holding a bag")
 
+    # "Holding a bag" maps to "hold" via SBERT embedding
     assert mapped["predicate"] == "hold"
-    assert mapped["args"] == {"subject": "person", "object": "bag"}
+    assert "args" in mapped
+
+
+def test_map_charades_label_auto_maps_unknown_action():
+    mapped = map_charades_label("A person is throwing a ball")
+
+    # "throwing" maps to "throw" via SBERT embedding
+    assert mapped["predicate"] == "throw"
+    assert "args" in mapped
+
+
+def test_map_charades_label_caches_mapping():
+    _LABEL_CACHE.clear()
+    result1 = map_charades_label("A person is throwing a ball")
+    result2 = map_charades_label("A person is throwing a ball")
+
+    assert result1["predicate"] == result2["predicate"]
 
 
 def test_load_charades_actions_expands_csv_rows_into_spans(tmp_path: Path):
