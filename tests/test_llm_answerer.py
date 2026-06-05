@@ -11,10 +11,10 @@ def test_answer_from_captions_returns_timestamp_and_explanation():
     ]
 
     with patch("temolog.llm_answerer._call_llm") as mock_call:
-        mock_call.return_value = "Answer: around 12 seconds. The first caption shows a man sitting in front of a computer at 12.0s."
+        mock_call.return_value = "Answer: around 12.0s. Explanation: The first caption shows a man sitting in front of a computer."
         result = answer_from_captions("when was he sitting in front of the computer?", captions)
 
-    assert any("12" in a for a in result.answer)
+    assert any("12.0" in a for a in result.answer)
     assert result.confidence > 0.5
     assert result.route == "rag"
 
@@ -75,3 +75,15 @@ def test_extract_answer_strips_period_with_trailing_whitespace():
     raw = "Answer: 12.5-15.0s.   "
     result = _extract_answer(raw)
     assert result == "12.5-15.0s"
+
+
+def test_extract_answer_handles_multiline_response():
+    raw = "Answer: 12.5s\nto 15.0s. Explanation: person gives bag"
+    result = _extract_answer(raw)
+    assert result == "12.5s\nto 15.0s"
+
+
+def test_extract_answer_handles_internal_period_without_explanation():
+    raw = "Answer: At approx. 12.5s."
+    result = _extract_answer(raw)
+    assert result == "At approx. 12.5s"
