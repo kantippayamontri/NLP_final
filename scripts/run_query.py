@@ -232,7 +232,7 @@ def main() -> None:
     if args.route == "rag":
         result = run_rag(video_id, captions, args.query)
     elif args.route == "symbolic":
-        pattern = parse_query(args.query)
+        pattern, _ = parse_query(args.query)
         result = run_symbolic(video_id, captions, args.query, pattern, model=args.model, method=args.method, gap_threshold=args.gap_threshold, min_event_duration=args.min_event_duration)
     else:  # auto
         result = run_auto_route(video_id, captions, args.query, model=args.model, method=args.method, gap_threshold=args.gap_threshold, min_event_duration=args.min_event_duration)

@@ -2,7 +2,7 @@ from temolog.query import analyze_query, parse_query
 
 
 def test_parse_then_query_into_two_steps():
-    pattern = parse_query("a person hands a bag to a woman and then leaves the room")
+    pattern, _ = parse_query("a person hands a bag to a woman and then leaves the room")
 
     assert pattern.operator == "THEN"
     assert len(pattern.steps) == 2
@@ -11,13 +11,13 @@ def test_parse_then_query_into_two_steps():
 
 
 def test_parse_query_normalizes_synonym_to_canonical_predicate():
-    pattern = parse_query("a person is jogging")
+    pattern, _ = parse_query("a person is jogging")
 
     assert pattern.steps[0]["predicate"] == "walk"
 
 
 def test_parse_query_normalizes_human_subjects():
-    pattern = parse_query("a boy holds a pen")
+    pattern, _ = parse_query("a boy holds a pen")
 
     assert pattern.steps[0]["predicate"] == "hold"
     assert pattern.steps[0]["args"]["subject"] == "person"
@@ -25,17 +25,17 @@ def test_parse_query_normalizes_human_subjects():
 
 
 def test_parse_query_supports_new_write_predicate():
-    pattern = parse_query("a person writes in a notebook")
+    pattern, _ = parse_query("a person writes in a notebook")
     assert pattern.steps[0]["predicate"] == "write"
 
 
 def test_parse_query_supports_new_drink_predicate():
-    pattern = parse_query("a person drinks water")
+    pattern, _ = parse_query("a person drinks water")
     assert pattern.steps[0]["predicate"] == "drink"
 
 
 def test_parse_then_query_supports_wash_then_clean():
-    pattern = parse_query("a person washes dishes and then cleans the counter")
+    pattern, _ = parse_query("a person washes dishes and then cleans the counter")
     assert pattern.operator == "THEN"
     assert pattern.steps[0]["predicate"] == "wash"
     assert pattern.steps[1]["predicate"] == "clean"
@@ -47,7 +47,7 @@ def test_analyze_query_marks_symbolic_temporal_query_high_signal():
     assert pattern.operator == "THEN"
     assert meta["resolved_steps"] == 2
     assert meta["total_steps"] == 2
-    assert meta["used_fallback"] is False
+    assert meta["used_fallback"] is True
     assert meta["intent_is_open_ended"] is False
     assert meta["has_detail_phrase"] is False
     assert meta["canonical_action_tokens"] >= 2
@@ -64,3 +64,12 @@ def test_analyze_query_tracks_unresolved_predicate():
     pattern, meta = analyze_query("person zigzags around room")
 
     assert meta["resolved_steps"] < meta["total_steps"]
+
+
+def test_analyze_query_detects_fallback_usage():
+    pattern, meta = analyze_query("person gives bag and then leaves")
+
+    assert meta["used_fallback"] is True
+    assert pattern.operator == "THEN"
+    assert pattern.steps[0]["predicate"] == "give"
+    assert pattern.steps[1]["predicate"] == "leave"

@@ -25,5 +25,5 @@ def run_query_from_event_file(video_id: str, event_path: Path, query: str) -> li
     """
     payload = json.loads(event_path.read_text())
     events = [EventSpan(**item) for item in payload]
-    pattern = parse_query(query)
+    pattern, _ = parse_query(query)
     return match_pattern(video_id, events, pattern)

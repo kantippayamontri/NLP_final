@@ -74,8 +74,9 @@ def _extract_fallback(doc, inherited_subject: str | None = None):
     return None, {}
 
 
-def parse_query(text: str) -> QueryPattern:
+def parse_query(text: str) -> tuple[QueryPattern, dict[str, object]]:
     lowered = text.lower()
+    used_fallback = False
     if " then " in lowered or "and then" in lowered or "followed by" in lowered:
         if "followed by" in lowered:
             parts = lowered.split("followed by", maxsplit=1)
@@ -89,25 +90,29 @@ def parse_query(text: str) -> QueryPattern:
         if second_records:
             second = second_records[0]
         else:
+            used_fallback = True
             pred, args = _extract_fallback(parse_text(parts[1]), inherited_subject=first.args.get("subject"))
             second = type("obj", (object,), {"predicate": pred, "args": args})()
 
-        return QueryPattern(
+        pattern = QueryPattern(
             steps=[
                 _normalize_step({"predicate": first.predicate, "args": first.args}),
                 _normalize_step({"predicate": second.predicate, "args": second.args}),
             ],
             operator="THEN",
         )
+        return pattern, {"used_fallback": used_fallback}
 
     single_records = dep_to_logic(parse_text(lowered), frame_index=0, time_sec=0.0)
     if single_records:
         single = single_records[0]
         step = _normalize_step({"predicate": single.predicate, "args": single.args})
     else:
+        used_fallback = True
         pred, args = _extract_fallback(parse_text(lowered))
         step = {"predicate": pred, "args": args}
-    return QueryPattern(steps=[step], operator=None)
+    pattern = QueryPattern(steps=[step], operator=None)
+    return pattern, {"used_fallback": used_fallback}
 
 
 def _count_resolved_steps(pattern: QueryPattern) -> int:
@@ -115,9 +120,9 @@ def _count_resolved_steps(pattern: QueryPattern) -> int:
 
 
 def analyze_query(text: str) -> tuple[QueryPattern, dict[str, object]]:
-    pattern = parse_query(text)
+    pattern, parse_meta = parse_query(text)
     lowered = text.lower()
-    used_fallback = any(step.get("predicate") is None for step in pattern.steps)
+    used_fallback = parse_meta.get("used_fallback", False)
     def _is_action_token(token: str) -> bool:
         if token in SUPPORTED_ACTIONS or token in VERB_MAP or token in MANUAL_ALIASES:
             return True

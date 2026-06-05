@@ -17,13 +17,13 @@ def test_non_action_words_do_not_trigger_symbolic_route():
     assert route_query("where is the bread?") == "rag"
 
 
-def test_decide_route_prefers_symbolic_for_resolved_temporal_query():
+def test_decide_route_prefers_structured_when_fallback_used():
     pattern, meta = analyze_query("person gives bag then leaves room")
     decision = decide_route("person gives bag then leaves room", pattern, meta)
 
-    assert decision.primary_route == "symbolic"
-    assert decision.allow_symbolic_exact is True
-    assert decision.score >= 0.60
+    assert decision.primary_route == "structured"
+    assert decision.allow_symbolic_exact is False
+    assert 0.35 <= decision.score < 0.60
 
 
 def test_decide_route_prefers_structured_for_partial_symbolic_query():

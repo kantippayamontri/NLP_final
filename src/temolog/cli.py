@@ -31,7 +31,7 @@ def main() -> None:
     args = parser.parse_args()
 
     events = load_events_from_path(Path(args.events))
-    pattern = parse_query(args.query)
+    pattern, _ = parse_query(args.query)
     results = match_pattern(args.video_id, events, pattern)
     if not results:
         print("No match found")
