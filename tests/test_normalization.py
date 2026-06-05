@@ -1,3 +1,5 @@
+import pytest
+
 from temolog.normalization import normalize_action_text
 
 
@@ -77,3 +79,21 @@ def test_normalize_action_text_exact_canonical_name_bypasses_model(monkeypatch):
     result = normalization.normalize_action_text("walk")
 
     assert result == {"predicate": "walk", "source": "manual", "score": 1.0}
+
+
+@pytest.mark.parametrize(
+    ("surface", "expected"),
+    [
+        ("drinking", "drink"),
+        ("writing", "write"),
+        ("reading", "read"),
+        ("washing", "wash"),
+        ("cleaning", "clean"),
+        ("playing", "play"),
+        ("drawing", "draw"),
+    ],
+)
+def test_normalize_action_text_supports_new_canonical_verbs(surface, expected):
+    result = normalize_action_text(surface)
+    assert result["predicate"] == expected
+    assert result["source"] == "manual"

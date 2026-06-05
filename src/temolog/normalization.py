@@ -14,9 +14,16 @@ CANONICAL_PREDICATES = {
     "leave": "a person leaving exiting walking out of departing from or going away from a room doorway or space",
     "enter": "a person entering coming into walking into stepping into or arriving in a room doorway or space",
     "watch": "a person watching viewing looking at observing or staring at a television screen laptop computer or display",
-    "eat": "a person eating drinking consuming food having a meal or sipping a beverage drink",
+    "eat": "a person eating consuming food or having a meal",
+    "drink": "a person drinking sipping gulping or consuming water juice tea coffee or another beverage from a cup glass or bottle",
     "throw": "a person throwing tossing hurling flinging or launching an object ball",
     "carry": "a person carrying transporting hauling lugging or bearing an object bag box while walking or moving",
+    "write": "a person writing jotting taking notes or marking on paper notebook board or document with a pen pencil or marker",
+    "read": "a person reading looking through or studying a book notebook paper screen or document",
+    "wash": "a person washing rinsing scrubbing or cleaning dishes hands food or another object with water in a sink",
+    "clean": "a person cleaning wiping sweeping mopping vacuuming or tidying a room floor counter or surface",
+    "play": "a person playing a game instrument sport or toy and interacting actively with it",
+    "draw": "a person drawing sketching illustrating or making marks on paper board or notebook",
 }
 
 MANUAL_ALIASES = {
@@ -52,9 +59,22 @@ MANUAL_ALIASES = {
     "gave": "give",
     "watching": "watch",
     "eating": "eat",
-    "drinking": "eat",
+    "drinking": "drink",
+    "drink": "drink",
     "throwing": "throw",
     "carrying": "carry",
+    "writing": "write",
+    "wrote": "write",
+    "reading": "read",
+    "reads": "read",
+    "washing": "wash",
+    "washed": "wash",
+    "cleaning": "clean",
+    "cleaned": "clean",
+    "playing": "play",
+    "played": "play",
+    "drawing": "draw",
+    "drew": "draw",
 }
 
 _MODEL = None
