@@ -1,8 +1,21 @@
 from temolog.events import _normalize_subject
 from temolog.logic import LOCATION_PREDICATES, OBJECT_PREDICATES, SUPPORTED_ACTIONS, VERB_MAP, dep_to_logic
-from temolog.normalization import normalize_action_text
+from temolog.normalization import MANUAL_ALIASES, normalize_action_text
 from temolog.parsing import parse_text
 from temolog.types import QueryPattern
+
+_OPEN_ENDED_PREFIXES = (
+    "where",
+    "what is",
+    "what's",
+    "what color",
+    "describe",
+    "which side",
+    "what does",
+    "who is near",
+)
+
+_DETAIL_PHRASES = {"in front of", "near", "next to", "beside", "behind", "on top of", "under"}
 
 
 def _normalize_step(step: dict[str, object]) -> dict[str, object]:
@@ -95,3 +108,35 @@ def parse_query(text: str) -> QueryPattern:
         pred, args = _extract_fallback(parse_text(lowered))
         step = {"predicate": pred, "args": args}
     return QueryPattern(steps=[step], operator=None)
+
+
+def _count_resolved_steps(pattern: QueryPattern) -> int:
+    return sum(1 for step in pattern.steps if step.get("predicate") is not None)
+
+
+def analyze_query(text: str) -> tuple[QueryPattern, dict[str, object]]:
+    pattern = parse_query(text)
+    lowered = text.lower()
+    used_fallback = any(step.get("predicate") is None for step in pattern.steps)
+    def _is_action_token(token: str) -> bool:
+        if token in SUPPORTED_ACTIONS or token in VERB_MAP or token in MANUAL_ALIASES:
+            return True
+        # crude stem check for common inflections
+        for suffix in ("s", "es", "ing", "ed", "d"):
+            if len(token) > len(suffix) and token.endswith(suffix):
+                stem = token[: -len(suffix)]
+                if stem in SUPPORTED_ACTIONS or stem in VERB_MAP or stem in MANUAL_ALIASES:
+                    return True
+        return False
+
+    canonical_action_tokens = sum(1 for token in lowered.replace("?", "").split() if _is_action_token(token))
+    meta = {
+        "resolved_steps": _count_resolved_steps(pattern),
+        "total_steps": len(pattern.steps),
+        "used_fallback": used_fallback,
+        "operator": pattern.operator,
+        "has_detail_phrase": any(phrase in lowered for phrase in _DETAIL_PHRASES),
+        "intent_is_open_ended": lowered.startswith(_OPEN_ENDED_PREFIXES),
+        "canonical_action_tokens": canonical_action_tokens,
+    }
+    return pattern, meta

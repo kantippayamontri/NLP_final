@@ -131,6 +131,19 @@ class CharadesActionSpan:
 
 
 @dataclass(slots=True)
+class RouteDecision:
+    """Confidence-based routing decision for hybrid query processing.
+
+    Produced by ``decide_route()`` in ``router.py``.
+    """
+
+    primary_route: str
+    score: float
+    reasons: list[str]
+    allow_symbolic_exact: bool
+
+
+@dataclass(slots=True)
 class QueryResult:
     """Unified result returned by either the symbolic matcher or the RAG/LLM fallback.
 

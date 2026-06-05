@@ -1,4 +1,4 @@
-from temolog.query import parse_query
+from temolog.query import analyze_query, parse_query
 
 
 def test_parse_then_query_into_two_steps():
@@ -39,3 +39,28 @@ def test_parse_then_query_supports_wash_then_clean():
     assert pattern.operator == "THEN"
     assert pattern.steps[0]["predicate"] == "wash"
     assert pattern.steps[1]["predicate"] == "clean"
+
+
+def test_analyze_query_marks_symbolic_temporal_query_high_signal():
+    pattern, meta = analyze_query("person gives bag then leaves room")
+
+    assert pattern.operator == "THEN"
+    assert meta["resolved_steps"] == 2
+    assert meta["total_steps"] == 2
+    assert meta["used_fallback"] is False
+    assert meta["intent_is_open_ended"] is False
+    assert meta["has_detail_phrase"] is False
+    assert meta["canonical_action_tokens"] >= 2
+
+
+def test_analyze_query_marks_open_ended_detail_query():
+    pattern, meta = analyze_query("where is bread near sink")
+
+    assert meta["intent_is_open_ended"] is True
+    assert meta["has_detail_phrase"] is True
+
+
+def test_analyze_query_tracks_unresolved_predicate():
+    pattern, meta = analyze_query("person zigzags around room")
+
+    assert meta["resolved_steps"] < meta["total_steps"]
