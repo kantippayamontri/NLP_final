@@ -106,6 +106,65 @@ def test_get_or_build_events_invalidates_when_caption_text_changes(tmp_path: Pat
     assert path_a != path_b
 
 
+def test_get_or_build_events_does_not_reuse_cache_for_close_thresholds(tmp_path: Path):
+    import temolog.symbolic_cache as symbolic_cache
+
+    calls = {"count": 0}
+
+    def builder_sit():
+        calls["count"] += 1
+        return [
+            EventSpan(
+                type="sit",
+                args={"subject": "person"},
+                start_time=0.0,
+                end_time=0.6,
+                frame_start=0,
+                frame_end=3,
+            )
+        ]
+
+    def builder_stand():
+        calls["count"] += 1
+        return [
+            EventSpan(
+                type="stand",
+                args={"subject": "person"},
+                start_time=0.0,
+                end_time=1.0,
+                frame_start=0,
+                frame_end=5,
+            )
+        ]
+
+    symbolic_cache.get_or_build_events(
+        video_id="demo",
+        captions=_sample_captions(),
+        model="florence2",
+        method="srl",
+        gap_threshold=0.601,
+        min_event_duration=0.4,
+        cache_dir=tmp_path,
+        builder=builder_sit,
+    )
+    symbolic_cache._EVENT_CACHE.clear()
+
+    events, cache_hit, _ = symbolic_cache.get_or_build_events(
+        video_id="demo",
+        captions=_sample_captions(),
+        model="florence2",
+        method="srl",
+        gap_threshold=0.604,
+        min_event_duration=0.4,
+        cache_dir=tmp_path,
+        builder=builder_stand,
+    )
+
+    assert calls["count"] == 2
+    assert cache_hit is False
+    assert events[0].type == "stand"
+
+
 from temolog.captioning import load_cached_captions
 from temolog.events import filter_short_events, merge_predicates_to_events
 from temolog.logic import extract_predicates

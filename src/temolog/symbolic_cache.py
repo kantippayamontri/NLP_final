@@ -8,6 +8,10 @@ from temolog.types import CaptionRecord, EventSpan
 _EVENT_CACHE: dict[str, list[EventSpan]] = {}
 
 
+def _format_cache_float(value: float) -> str:
+    return format(value, ".12g")
+
+
 def _fingerprint_captions(captions: list[CaptionRecord]) -> str:
     payload = [
         {
@@ -34,7 +38,8 @@ def build_symbolic_cache_path(
     fingerprint = _fingerprint_captions(captions)
     name = (
         f"{video_id}_{model}_{method}_"
-        f"gap{gap_threshold:.2f}_mindur{min_event_duration:.2f}_{fingerprint}.json"
+        f"gap{_format_cache_float(gap_threshold)}_"
+        f"mindur{_format_cache_float(min_event_duration)}_{fingerprint}.json"
     )
     return cache_dir / name
 
