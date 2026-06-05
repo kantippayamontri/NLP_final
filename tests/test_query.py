@@ -64,6 +64,7 @@ def test_analyze_query_tracks_unresolved_predicate():
     pattern, meta = analyze_query("person zigzags around room")
 
     assert meta["resolved_steps"] < meta["total_steps"]
+    assert meta["used_fallback"] is True
 
 
 def test_analyze_query_detects_fallback_usage():
