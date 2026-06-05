@@ -45,8 +45,8 @@ def run_captioning(video_id: str, video_path: Path | None = None, model: str = "
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Generate and inspect captions for a video")
     parser.add_argument("video", nargs="?", default="001YG", help="Video ID or path to .mp4")
-    parser.add_argument("--model", choices=["blip", "florence2"], default="blip",
-                        help="Captioning model (default: blip)")
+    parser.add_argument("--model", choices=["blip", "florence2"], default="florence2",
+                        help="Captioning model (default: florence2)")
     parser.add_argument("--fps", type=int, default=5,
                         help="Frames per second to sample (default: 5)")
     args = parser.parse_args()

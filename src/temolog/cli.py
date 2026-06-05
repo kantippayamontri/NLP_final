@@ -32,9 +32,13 @@ def main() -> None:
 
     events = load_events_from_path(Path(args.events))
     pattern = parse_query(args.query)
-    result = match_pattern(args.video_id, events, pattern)
-    print(result.explanation)
-    print(f"window={result.start_time:.1f}-{result.end_time:.1f}")
+    results = match_pattern(args.video_id, events, pattern)
+    if not results:
+        print("No match found")
+        return
+    for i, result in enumerate(results, 1):
+        print(f"Match {i}: {result.explanation}")
+        print(f"window={result.start_time:.1f}-{result.end_time:.1f}")
 
 
 if __name__ == "__main__":

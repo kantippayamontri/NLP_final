@@ -2,6 +2,7 @@ import csv
 from pathlib import Path
 
 from temolog.normalization import normalize_action_text
+from temolog.parsing import parse_text
 from temolog.types import CharadesActionSpan
 
 
@@ -15,16 +16,41 @@ def load_charades_class_labels(classes_path: Path) -> dict[str, str]:
     return labels
 
 
+def _extract_main_verb(label: str) -> str | None:
+    """Extract the main action gerund/verb from a Charades label.
+
+    Returns the spaCy lemma, collapsing gerunds and inflections
+    to the base form. Skips auxiliary verbs (e.g. "is", "was").
+
+    Examples:
+        "Walking through a doorway"    -> "walk"
+        "A person is throwing a ball"  -> "throw"
+        "Someone is laughing"          -> "laugh"
+    """
+    doc = parse_text(label)
+    for token in doc:
+        if token.tag_ in {"VBG", "VB", "VBP", "VBD", "VBN", "VBZ"} and token.dep_ != "aux":
+            return token.lemma_.lower()
+    return None
+
+
 _LABEL_CACHE: dict[str, dict[str, object]] = {}
 
 
 def map_charades_label(label: str) -> dict[str, object]:
     """Map a Charades label string to a canonical predicate using SBERT embedding.
 
+    Strategy:
+    1. Extract the main verb from the label via spaCy.
+    2. If a verb is found, map just the verb through ``normalize_action_text``.
+    3. Fall back to mapping the full label phrase.
+
     Results are cached per label to avoid recomputing embeddings.
     """
     if label not in _LABEL_CACHE:
-        result = normalize_action_text(label)
+        verb = _extract_main_verb(label)
+        search_text = verb if verb else label
+        result = normalize_action_text(search_text)
         pred = result["predicate"]
         _LABEL_CACHE[label] = {"predicate": pred, "args": {"subject": "person"}}
 

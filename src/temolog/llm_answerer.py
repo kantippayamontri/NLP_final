@@ -57,7 +57,7 @@ def answer_from_captions(query: str, captions: list[CaptionRecord]) -> QueryResu
     answer = raw.split("Answer:")[-1].split(".")[0].strip() if "Answer:" in raw else raw.strip()
     return QueryResult(
         route="rag",
-        answer=answer,
+        answer=[answer],
         explanation=raw,
         confidence=confidence,
         evidence=evidence,

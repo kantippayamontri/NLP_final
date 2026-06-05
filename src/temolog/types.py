@@ -143,7 +143,7 @@ class QueryResult:
     """
 
     route: str
-    answer: str | None
+    answer: list[str] | None
     explanation: str
     confidence: float
     evidence: list[str]

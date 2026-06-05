@@ -11,7 +11,8 @@ def test_symbolic_pipeline_finds_then_match_from_predicates():
     ]
     events = merge_predicates_to_events(predicates)
     pattern = parse_query("a man gives a bag to a woman and then leaves the room")
-    result = match_pattern("demo", events, pattern)
+    results = match_pattern("demo", events, pattern)
 
-    assert result.start_time == 3.0
-    assert result.end_time == 12.0
+    assert len(results) == 1
+    assert results[0].start_time == 3.0
+    assert results[0].end_time == 12.0

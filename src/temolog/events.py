@@ -1,59 +1,95 @@
+from collections import defaultdict
+
 from temolog.types import EventSpan, PredicateRecord
 
-def merge_predicates_to_events(predicates: list[PredicateRecord]) -> list[EventSpan]:
-    """Merge consecutive predicates with identical action+args into EventSpan windows.
 
-    The predicates are sorted by time.  Two predicates that are next to each
-    other in this sorted list and share the same ``predicate`` and ``args``
-    are considered part of the same continuous action, regardless of the
-    actual time gap between them (the gap is a function of the sampling FPS).
+_HUMAN_SUBJECTS = frozenset({
+    "he", "she", "they", "it",
+    "man", "men", "woman", "women", "boy", "girl",
+    "person", "people", "child", "kid", "student",
+    "teacher", "figure", "someone", "somebody",
+})
+
+
+def _normalize_subject(subject: str) -> str:
+    return "person" if subject.lower() in _HUMAN_SUBJECTS else subject
+
+
+def _key(pred: PredicateRecord) -> tuple[str, frozenset]:
+    normalized = {
+        k: (_normalize_subject(v) if k == "subject" else v)
+        for k, v in pred.args.items()
+    }
+    return (pred.predicate, frozenset(normalized.items()))
+
+
+def merge_predicates_to_events(
+    predicates: list[PredicateRecord],
+    gap_threshold: float = 0.6,
+) -> list[EventSpan]:
+    """Merge predicates with identical action+args into EventSpan windows.
+
+    Predicates are grouped by (predicate, args) first, so interleaved
+    multi-sentence captions from Florence-2 merge correctly.  Subjects are
+    normalized to "person" so that "boy"/"man"/"he" all merge together.
+    Within each group, consecutive records within *gap_threshold* seconds
+    are considered the same continuous event.
     """
     if not predicates:
         return []
 
-    ordered = sorted(predicates, key=lambda item: item.time_sec)
-    # # inside `merge_predicates_to_events` immediately after `ordered = ...`
-    # for i, rec in enumerate(ordered):
-    #     print(f"{i:03d} {rec.time_sec:.2f}s frame={rec.frame_index} "
-    #         f"pred={rec.predicate} args={rec.args} raw={rec.raw_predicate} "
-    #         f"norm={rec.normalization_source}")
-    # exit()
+    groups: dict[tuple, list[PredicateRecord]] = defaultdict(list)
+    for rec in predicates:
+        groups[_key(rec)].append(rec)
 
     events: list[EventSpan] = []
-    current = ordered[0]
-    start_time = current.time_sec
-    start_frame = current.frame_index
 
-    for record in ordered[1:]:
-        same_predicate = record.predicate == current.predicate
-        same_args = record.args == current.args
+    for group in groups.values():
+        group.sort(key=lambda r: r.time_sec)
+        start_time = group[0].time_sec
+        start_frame = group[0].frame_index
+        prev = group[0]
+        normalized_args = {
+            k: (_normalize_subject(v) if k == "subject" else v)
+            for k, v in group[0].args.items()
+        }
 
-        if same_predicate and same_args:
-            current = record
-            continue
+        for rec in group[1:]:
+            if rec.time_sec - prev.time_sec <= gap_threshold:
+                prev = rec
+                continue
+
+            events.append(
+                EventSpan(
+                    type=prev.predicate,
+                    args=normalized_args,
+                    start_time=start_time,
+                    end_time=prev.time_sec,
+                    frame_start=start_frame,
+                    frame_end=prev.frame_index,
+                )
+            )
+            start_time = rec.time_sec
+            start_frame = rec.frame_index
+            prev = rec
 
         events.append(
             EventSpan(
-                type=current.predicate,
-                args=current.args,
+                type=prev.predicate,
+                args=normalized_args,
                 start_time=start_time,
-                end_time=current.time_sec,
+                end_time=prev.time_sec,
                 frame_start=start_frame,
-                frame_end=current.frame_index,
+                frame_end=prev.frame_index,
             )
         )
-        current = record
-        start_time = record.time_sec
-        start_frame = record.frame_index
 
-    events.append(
-        EventSpan(
-            type=current.predicate,
-            args=current.args,
-            start_time=start_time,
-            end_time=current.time_sec,
-            frame_start=start_frame,
-            frame_end=current.frame_index,
-        )
-    )
+    events.sort(key=lambda e: e.start_time)
     return events
+
+
+def filter_short_events(
+    events: list[EventSpan],
+    min_duration: float = 0.4,
+) -> list[EventSpan]:
+    return [e for e in events if e.end_time - e.start_time >= min_duration]

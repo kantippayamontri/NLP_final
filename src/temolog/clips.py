@@ -6,7 +6,7 @@ from temolog.query import parse_query
 from temolog.types import EventSpan, MatchResult
 
 
-def run_query_from_event_file(video_id: str, event_path: Path, query: str) -> MatchResult:
+def run_query_from_event_file(video_id: str, event_path: Path, query: str) -> list[MatchResult]:
     """Load pre-computed events from JSON, parse a natural-language query,
     and run the symbolic matcher — all in one call.
 
@@ -21,7 +21,7 @@ def run_query_from_event_file(video_id: str, event_path: Path, query: str) -> Ma
                     "followed by" for multi-step queries).
 
     Returns:
-        ``MatchResult`` from ``match_pattern()``.
+        ``list[MatchResult]`` from ``match_pattern()``.
     """
     payload = json.loads(event_path.read_text())
     events = [EventSpan(**item) for item in payload]

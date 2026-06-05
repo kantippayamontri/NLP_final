@@ -1,0 +1,723 @@
+[
+  {
+    "video_id": "00MFE",
+    "frame_index": 0,
+    "time_sec": 0.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a gray jacket and blue jeans. She has long dark hair and is holding a knife in her right hand. The kitchen has white cabinets and a white refrigerator in the background. There is a coffee pot and a kettle on the countertop next to the woman. The image appears to be taken from a low angle, looking down at the woman and the knife.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 6,
+    "time_sec": 0.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a gray jacket and blue jeans. She has long dark hair and is holding a wooden stick in her right hand. The woman is standing in front of a white refrigerator and there is a coffee pot and a kettle on the countertop next to her. The kitchen appears to be clean and well-maintained.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 12,
+    "time_sec": 0.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a gray jacket and blue jeans. She has long dark hair and is holding a wooden stick in her right hand. The woman is standing in front of a white refrigerator and there is a silver kettle on the countertop next to her. The kitchen appears to be clean and well-maintained.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 18,
+    "time_sec": 0.6,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a gray jacket and blue jeans. She has long dark hair and is holding a wooden stick in her right hand. The woman is standing in front of a white refrigerator and there is a coffee pot and a kettle on the countertop. The kitchen appears to be clean and well-maintained.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 24,
+    "time_sec": 0.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a wooden stick in her right hand. The woman is standing in front of a white refrigerator and there is a coffee pot and a kettle on the countertop next to her. The kitchen appears to be clean and well-maintained.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 30,
+    "time_sec": 1.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a wooden stick in her right hand. The woman is standing in front of a white refrigerator and there is a coffee maker and a blue bucket on the countertop next to her. The kitchen appears to be clean and well-maintained.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 36,
+    "time_sec": 1.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a wooden stick in her right hand. The kitchen has white cabinets and a white refrigerator in the background. On the countertop, there is a silver kettle and a blue bucket. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 42,
+    "time_sec": 1.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a blue bag in her left hand. The kitchen has a white refrigerator and a sink with a faucet. There is a painting hanging on the wall in the background. The woman appears to be looking down at the bag.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 48,
+    "time_sec": 1.6,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a gray jacket and blue jeans. She has long dark hair and is holding a blue spatula in her right hand. The kitchen has white cabinets and a white refrigerator in the background. There is a sink and a coffee maker on the countertop. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 54,
+    "time_sec": 1.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white shirt and blue jeans. She has long brown hair and is holding a wooden stick in her right hand. The kitchen has a white countertop and a white refrigerator in the background. On the countertop, there is a blue kettle and a few other kitchen utensils. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 60,
+    "time_sec": 2.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white jacket and blue jeans. She has long brown hair and is holding a glass of water in her hand. The kitchen has white cabinets and a white refrigerator in the background. There is a coffee machine on the countertop next to the refrigerator. The woman appears to be drinking from the glass.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 66,
+    "time_sec": 2.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a wooden stick in her right hand. The kitchen has white cabinets and a white refrigerator in the background. There is a coffee machine on the countertop next to the refrigerator. The woman appears to be drinking from the stick.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 72,
+    "time_sec": 2.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a wooden stick in her right hand. The kitchen has white cabinets and a white refrigerator in the background. There is a sink and a coffee maker on the countertop next to the sink. The woman appears to be looking down at her phone.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 78,
+    "time_sec": 2.6,
+    "text": "The image shows a young girl standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a wooden stick in her right hand. The kitchen has white cabinets and a white refrigerator in the background. On the countertop, there is a coffee maker and a blue bucket. The girl appears to be looking down at the floor.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 84,
+    "time_sec": 2.8,
+    "text": "The image shows a young girl standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a wooden stick in her right hand. The kitchen has white walls and a white refrigerator in the background. On the countertop, there is a coffee maker and a blue bucket. The girl appears to be looking down at the floor.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 90,
+    "time_sec": 3.0,
+    "text": "The image shows a young girl standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a blue bucket in her hand. The kitchen has white walls and a white refrigerator in the background. There is a sink and a coffee maker on the countertop next to the sink. The girl appears to be drinking from the bucket.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 96,
+    "time_sec": 3.2,
+    "text": "The image shows a young girl standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a glass of water in her hand. The kitchen has white cabinets and a white refrigerator in the background. On the countertop, there is a coffee machine and a blue bucket. The girl appears to be drinking from the glass.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 102,
+    "time_sec": 3.4,
+    "text": "The image shows a young girl standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a blue water bottle in her hand. The kitchen has white cabinets and a white refrigerator in the background. There is a sink and a coffee maker on the countertop next to the sink. The girl appears to be drinking from the water bottle.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 108,
+    "time_sec": 3.6,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a blue bucket in her hand. The kitchen has a white refrigerator and a sink with a faucet. There is a window above the sink and a bulletin board on the wall. The woman appears to be drinking from the bucket.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 114,
+    "time_sec": 3.8,
+    "text": "The image shows a young girl standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a blue bucket in her hand. The kitchen has a white refrigerator and a sink with a faucet. There is a painting hanging on the wall above the sink. The floor is tiled and there is a window on the right side of the image.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 120,
+    "time_sec": 4.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white hoodie and blue jeans. She has long brown hair and is holding a wooden stick in her hand. The kitchen has a white countertop and a white refrigerator in the background. On the countertop, there are various kitchen utensils and appliances. The woman appears to be looking down at the items on the counter.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 126,
+    "time_sec": 4.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white hoodie and blue jeans. She has long brown hair and is holding a wooden stick in her right hand. The kitchen has white walls and a white refrigerator on the right side. On the left side of the image, there is a sink with a silver faucet and a blue kettle on the countertop. There is also a painting hanging on the wall above the sink. The woman appears to be looking",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 132,
+    "time_sec": 4.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white hoodie and blue jeans. She has long brown hair and is holding a glass of water in her hand. The kitchen has white cabinets and a white refrigerator on the right side. On the left side of the image, there is a kitchen countertop with various kitchen utensils and appliances. The woman appears to be looking down at the countertop.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 138,
+    "time_sec": 4.6,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white hoodie and blue jeans. She has long brown hair and is holding a wooden stick in her right hand. The kitchen has white walls and a white refrigerator on the right side. On the left side of the image, there is a countertop with various kitchen items on it. The woman appears to be looking down at the items on the countertop.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 144,
+    "time_sec": 4.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a glass of water in her hand. The kitchen has white walls and a white refrigerator on the right side. On the left side of the image, there is a countertop with a coffee maker and other kitchen items. The woman appears to be looking down at the countertop.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 150,
+    "time_sec": 5.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a wooden stick in her right hand. The kitchen has white cabinets and a white refrigerator in the background. On the countertop, there are various kitchen utensils and appliances. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 156,
+    "time_sec": 5.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a wooden stick in her right hand. The kitchen has white cabinets and a white refrigerator in the background. On the countertop, there are various kitchen utensils and appliances. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 162,
+    "time_sec": 5.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a broom in her right hand. The kitchen has white cabinets and a white refrigerator in the background. On the countertop, there are various kitchen utensils and appliances. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 168,
+    "time_sec": 5.6,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a broom in her right hand. The kitchen has white cabinets and a white refrigerator in the background. On the countertop, there are various kitchen utensils and appliances. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 174,
+    "time_sec": 5.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a blue bucket in her hand. The kitchen has white cabinets and a white refrigerator in the background. On the countertop, there are various kitchen utensils and appliances. The woman appears to be looking down at the items on the counter.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 180,
+    "time_sec": 6.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a water bottle in her right hand. The kitchen has white cabinets and a white refrigerator in the background. On the countertop, there are various kitchen utensils and appliances. The woman appears to be drinking from the water bottle.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 186,
+    "time_sec": 6.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a blue water bottle in her hand. The kitchen has white walls and a white refrigerator in the background. On the countertop, there is a coffee maker and a blue kettle. The woman appears to be drinking from the water bottle.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 192,
+    "time_sec": 6.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a blue water bottle in her hand. The kitchen has white walls and a white refrigerator in the background. On the countertop, there is a coffee maker and a blue bag. The woman appears to be drinking from the water bottle.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 198,
+    "time_sec": 6.6,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white hoodie and blue jeans. She has long brown hair and is holding a blue bag in her left hand. The kitchen has a white countertop and a white refrigerator in the background. There is a painting hanging on the wall above the countertop. The woman appears to be looking down at her phone.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 204,
+    "time_sec": 6.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white hoodie and blue jeans. She has long brown hair and is holding a blue bucket in her right hand. The kitchen has white countertops and a white refrigerator in the background. There is a coffee machine on the countertop next to the woman. The image appears to be taken from a low angle, looking down on the woman and the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 210,
+    "time_sec": 7.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white hoodie and blue jeans. She has long brown hair and is holding a blue object in her hand. The kitchen has a white countertop and a white refrigerator in the background. There is a painting hanging on the wall above the countertop. The woman appears to be in the process of cleaning the counter.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 216,
+    "time_sec": 7.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a blue bucket in her hand. The kitchen has a white countertop and a white refrigerator in the background. There is a painting hanging on the wall above the countertop. The woman appears to be looking at something in the bucket.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 222,
+    "time_sec": 7.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a brown bag in her left hand. The kitchen has a white countertop and a white refrigerator in the background. There is a painting hanging on the wall above the countertop. The woman appears to be looking at something in the bag.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 228,
+    "time_sec": 7.6,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a blue bucket in her hand. The kitchen has a white countertop and a white refrigerator in the background. There is a painting hanging on the wall above the countertop. The woman appears to be looking at something in the bucket.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 234,
+    "time_sec": 7.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a brown bag in her left hand. The kitchen has a white countertop and a white refrigerator in the background. There is a painting hanging on the wall above the countertop. The woman appears to be looking at something in the distance.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 240,
+    "time_sec": 8.0,
+    "text": "The image shows a young girl standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long brown hair and is holding a wooden stick in her right hand. The kitchen has white cabinets and a white refrigerator in the background. On the countertop, there is a coffee machine and a few other items. The girl appears to be looking at something off-camera.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 246,
+    "time_sec": 8.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white hoodie and blue jeans. Her long dark hair is covering her face with her hands. The kitchen has a white refrigerator and a sink with a faucet. There are various kitchen items on the countertop, including a coffee maker and a blender. The floor is tiled and there is a window in the background. The image appears to be taken from a low angle.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 252,
+    "time_sec": 8.4,
+    "text": "The image shows a young man standing in a kitchen. He is wearing a grey hoodie and blue jeans. He has long dark hair and appears to be in his late twenties or early thirties. The kitchen has white cabinets and a white refrigerator on the right side. On the left side of the image, there is a sink with a faucet and a few items on it. The man is standing with his back to the camera, and his head is turned to the side",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 258,
+    "time_sec": 8.6,
+    "text": "The image shows a person standing in a kitchen. The person is wearing a white hoodie and blue jeans. They are standing in front of a white refrigerator and there is a coffee pot and other kitchen items on the countertop. The image appears to be taken from a low angle, looking up at the person.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 264,
+    "time_sec": 8.8,
+    "text": "The image shows a person standing in a kitchen. The person is wearing a white headscarf and blue jeans. They are facing away from the camera and appear to be walking towards the right side of the image. The kitchen has a white countertop and a white refrigerator in the background. On the countertop, there are various kitchen utensils and appliances. There is a painting hanging on the wall above the sink. The image appears to be taken from a low angle, looking down",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 270,
+    "time_sec": 9.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white hoodie and blue jeans. Her hair is pulled back in a ponytail and she is looking down at the countertop. On the counter, there are various kitchen items such as a coffee pot, a blender, and a jar. The kitchen appears to be clean and well-maintained.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 276,
+    "time_sec": 9.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. Her hair is blowing in the wind and she appears to be in the process of cleaning the countertop. On the counter, there are various kitchen items such as a coffee maker, a blender, and a trash can. The kitchen has a white refrigerator and a painting hanging on the wall.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 282,
+    "time_sec": 9.4,
+    "text": "The image shows a person standing in a kitchen. The person is wearing a grey hoodie and blue jeans. They are standing in front of a white countertop with various kitchen utensils and appliances on it. There is a painting hanging on the wall behind the countertop. The image appears to be taken from a low angle, looking up at the person.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 288,
+    "time_sec": 9.6,
+    "text": "The image shows a person standing in a kitchen, holding a broom. The person is wearing a white shirt and blue jeans, and appears to be in the process of cleaning the countertop. The countertop is covered with various kitchen utensils, including a coffee maker, a kettle, and a vase. There is a painting hanging on the wall behind the person. The image is taken from a low angle, looking up at the person and the broom.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 294,
+    "time_sec": 9.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white shirt and blue jeans. Her hair is blowing in the wind and she appears to be dancing or dancing. The kitchen has white cabinets and a countertop with various kitchen utensils and appliances. There is a painting hanging on the wall in the background. The image is taken from a low angle, looking up at the woman.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 300,
+    "time_sec": 10.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white shirt and blue jeans. She has long dark hair and is holding a blue spatula in her right hand. The kitchen has a white countertop and a sink with a silver faucet. There is a painting hanging on the wall above the sink. The woman appears to be in the process of cleaning the countertop.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 306,
+    "time_sec": 10.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white shirt and blue jeans. She has long dark hair and is holding a blue spatula in her right hand. The kitchen has a white countertop and a sink with a coffee maker and other kitchen utensils on it. There is a painting hanging on the wall in the background. The woman appears to be in the middle of a cooking demonstration or demonstration.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 312,
+    "time_sec": 10.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white shirt and blue jeans and is holding a blue spatula in her right hand. The kitchen has a white countertop and a sink with a coffee maker and other kitchen utensils on it. There is a painting hanging on the wall in the background. The woman appears to be in the middle of a heated argument with the spatula.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 318,
+    "time_sec": 10.6,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop and a sink with a coffee maker and other kitchen utensils on it. There is a painting hanging on the wall in the background. The woman appears to be in the middle of a dance move.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 324,
+    "time_sec": 10.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop with a coffee maker and other kitchen utensils on it. There is a refrigerator in the background and a painting hanging on the wall. The woman appears to be in the middle of a cleaning routine.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 330,
+    "time_sec": 11.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop and a silver kettle on the left side. There is a painting hanging on the wall in the background. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 336,
+    "time_sec": 11.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white long-sleeved shirt and blue jeans. She has long dark hair and is holding a wooden stick in her right hand. The kitchen has a white countertop with various kitchen utensils and appliances on it. There is a painting hanging on the wall above the countertop. The woman appears to be deep in thought, with her eyes closed and her mouth slightly open.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 342,
+    "time_sec": 11.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey long-sleeved shirt and blue jeans. She has long dark hair and is holding a blue spatula in her right hand. The kitchen has a white countertop and a silver kettle on the left side. There is a window above the sink and a door on the right side of the image. The woman appears to be in the process of cleaning the countertop.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 348,
+    "time_sec": 11.6,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop and a sink with a coffee maker and other kitchen utensils on it. There is a painting hanging on the wall in the background. The woman appears to be in the middle of a cleaning routine.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 354,
+    "time_sec": 11.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop and a silver kettle on the left side. There is a painting hanging on the wall in the background. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 360,
+    "time_sec": 12.0,
+    "text": "The image shows a person standing in a kitchen. The person is wearing a white hoodie and blue jeans. They are standing in front of a white refrigerator and there is a painting hanging on the wall behind them. On the countertop, there are various kitchen utensils and a blue spatula. The image appears to be taken from a low angle, looking up at the person.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 366,
+    "time_sec": 12.2,
+    "text": "The image shows a person standing in a kitchen, holding a broomstick. The person is wearing a white hoodie and blue jeans. The kitchen has a white countertop and a white refrigerator in the background. On the countertop, there are various kitchen utensils and a blue bucket. The image appears to be taken from a low angle, looking up at the person.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 372,
+    "time_sec": 12.4,
+    "text": "The image shows a person standing in a kitchen, holding a broomstick. The person is wearing a white hoodie and blue jeans. The kitchen has a white countertop and a white refrigerator in the background. On the countertop, there are various kitchen utensils and a blue pot. The image appears to be taken from a low angle, looking up at the person.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 378,
+    "time_sec": 12.6,
+    "text": "The image shows a person standing in a kitchen, holding a broom and sweeping the floor. The person is wearing a white hoodie and blue jeans, and their long dark hair is blowing in the wind. The kitchen has a white countertop and a sink with a faucet. There are various kitchen utensils and appliances on the countertop, including a coffee maker and a kettle. The walls are painted white, and there is a painting hanging on the wall. The image appears",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 384,
+    "time_sec": 12.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white t-shirt, blue jeans, and a black beanie. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop and a sink with a faucet. There are various kitchen utensils and appliances on the countertop. The woman appears to be in the process of cleaning the floor.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 390,
+    "time_sec": 13.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white hoodie and blue jeans. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop and a sink with a faucet. There are various kitchen utensils and appliances on the countertop. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 396,
+    "time_sec": 13.2,
+    "text": "The image shows a man and a woman in a kitchen. The man is standing in front of a white refrigerator and the woman is standing next to him. They are both wearing casual clothes and appear to be in the middle of a heated argument. The woman is holding a broomstick and the man is leaning over her shoulder. There are various kitchen items on the countertop, including a kettle, a pot, and a glass of water. The kitchen appears to be clean and well-m",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 402,
+    "time_sec": 13.4,
+    "text": "The image shows a young woman standing in a kitchen, holding a broom in her hand. She is wearing a white shirt and blue jeans, and her long dark hair is blowing in the wind. The kitchen has a white countertop, a sink, and various kitchen utensils and appliances. There is a painting hanging on the wall in the background. The woman appears to be in the middle of a dance move, with her arms stretched out to the sides and her head tilted back.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 408,
+    "time_sec": 13.6,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey long-sleeved shirt and blue jeans. She has long dark hair and is covering her face with her hands. In front of her, there is a kitchen countertop with various kitchen utensils and appliances. The woman appears to be in the process of cleaning the countertop.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 414,
+    "time_sec": 13.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is covering her face with her hands. In front of her, there is a kitchen countertop with various kitchen utensils and appliances. The background shows a white refrigerator and a painting hanging on the wall. The image appears to be a still from a video.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 420,
+    "time_sec": 14.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey long-sleeved shirt and blue jeans. She has long dark hair and is covering her face with her hands. In front of her, there is a kitchen countertop with various kitchen utensils and a blue spatula. The background shows a white refrigerator and a painting hanging on the wall.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 426,
+    "time_sec": 14.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey long-sleeved shirt and blue jeans. Her long dark hair is pulled back in a ponytail and she is covering her face with her hands. In front of her, there is a kitchen countertop with various kitchen appliances and utensils. The woman appears to be in distress, with her eyes closed and her mouth slightly open.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 432,
+    "time_sec": 14.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a gray jacket and blue jeans. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop and a sink with a faucet. There is a painting hanging on the wall above the sink. The woman appears to be in the process of cleaning the countertop.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 438,
+    "time_sec": 14.6,
+    "text": "The image shows a young girl standing in a kitchen. She is wearing a gray hoodie and blue jeans. She has long dark hair and is holding a wooden stick in her hand. The kitchen has a white countertop with various kitchen utensils and a painting hanging on the wall. The girl appears to be deep in thought, with her eyes closed and her mouth slightly open.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 444,
+    "time_sec": 14.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop and a sink with a faucet. There are various kitchen utensils and appliances on the countertop. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 450,
+    "time_sec": 15.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey blouse and blue jeans. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop and a sink with a faucet. There are various kitchen utensils and appliances on the countertop. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 456,
+    "time_sec": 15.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey sweatshirt and blue jeans. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop and a sink with a faucet. There are various kitchen utensils and appliances on the countertop. The woman appears to be in the process of sweeping the floor.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 462,
+    "time_sec": 15.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop and a sink with a faucet. There are various kitchen utensils and appliances on the countertop. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 468,
+    "time_sec": 15.6,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a white blouse and blue jeans. She has long dark hair and is holding a broom in her right hand. The kitchen has a white countertop and a sink with a faucet. On the countertop, there are various kitchen utensils and a coffee maker. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 474,
+    "time_sec": 15.8,
+    "text": "The image shows a young woman standing in a kitchen, holding a broom in her hand. She is wearing a grey hoodie and blue jeans. The kitchen has a white countertop and a sink with a faucet. On the countertop, there are various kitchen items such as a coffee maker, a jar of soap, and a few other kitchen utensils. The woman appears to be in the process of sweeping the floor.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 480,
+    "time_sec": 16.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a broom in her right hand. The broom is leaning against the wall and appears to be in the process of cleaning the countertop. On the counter, there are various kitchen items such as a coffee pot, a jar of honey, and a few other kitchen utensils. There is also a painting hanging on the wall in the background",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 486,
+    "time_sec": 16.2,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a gray sweatshirt and blue jeans. She has long dark hair and is holding a broom in her right hand. The broom is leaning against the wall and appears to be in the process of cleaning the countertop. On the counter, there are various kitchen items such as a coffee maker, a kettle, and a basket. The kitchen has white walls and a window with a painting hanging on it.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 492,
+    "time_sec": 16.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a blue spatula in her right hand. The kitchen has a white countertop and a white refrigerator in the background. On the countertop, there are various kitchen utensils and appliances. The woman appears to be in the process of cleaning the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 498,
+    "time_sec": 16.6,
+    "text": "The image shows a young woman standing in a kitchen, holding a broom in her hand. She is wearing a white jacket and blue jeans. The kitchen has a white countertop with various kitchen utensils and appliances on it. There is a painting hanging on the wall in the background. The woman appears to be in the process of cleaning the countertop.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 504,
+    "time_sec": 16.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a gray jacket and blue jeans and is holding a blue spatula in her right hand. The kitchen has a white countertop with various kitchen utensils and appliances on it. There is a painting hanging on the wall in the background. The woman appears to be in the process of cleaning the countertop.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 510,
+    "time_sec": 17.0,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a blue bucket in her right hand. The bucket appears to be filled with water and there are various kitchen items on the countertop next to her. The kitchen has white walls and a wooden floor. There is a refrigerator in the background and a painting hanging on the wall.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 516,
+    "time_sec": 17.2,
+    "text": "The image shows a young woman standing in a kitchen, holding a wooden stick in her hand. She is wearing a grey hoodie and blue jeans. The kitchen has white walls and a white countertop with various kitchen items on it. There is a painting hanging on the wall above the countertop. The woman appears to be in the process of opening the door of the kitchen.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 522,
+    "time_sec": 17.4,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a blue bag in her right hand. The woman appears to be in the process of cleaning the kitchen, as there is a sink and a stove visible in the background. The image is taken from a low angle, looking down on the woman.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 528,
+    "time_sec": 17.6,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a wooden stick in her right hand. The kitchen has white cabinets and a white countertop with various kitchen utensils on it. There is a painting hanging on the wall in the background. The woman appears to be looking down at the stick with a serious expression on her face.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 534,
+    "time_sec": 17.8,
+    "text": "The image shows a young woman standing in a kitchen. She is wearing a grey hoodie and blue jeans. She has long dark hair and is holding a wooden stick in her right hand. The kitchen has white cabinets and a countertop with various kitchen items on it. There is a painting hanging on the wall in the background. The woman appears to be looking down at the items on the countertop.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 540,
+    "time_sec": 18.0,
+    "text": "The image shows a young woman standing in a kitchen, holding a broom. She is wearing a gray jacket and blue pants, and her hair is pulled back in a ponytail. The kitchen has a white countertop and a sink with a coffee maker and other kitchen utensils on it. There is a painting hanging on the wall above the sink. The woman appears to be in the process of cleaning the countertop.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 546,
+    "time_sec": 18.2,
+    "text": "The image shows a young woman standing in a kitchen. She is holding a red broom in her right hand and a blue cloth in her left hand. She appears to be sweeping the floor with the broom. The kitchen has a white countertop and a sink with a coffee maker and other kitchen utensils on it. There is a window above the sink and a cardboard box on the wall. The woman is wearing a black tank top and blue jeans.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 552,
+    "time_sec": 18.4,
+    "text": "The image shows a young woman standing in a kitchen, holding a red mop in her right hand. She is wearing a black tank top and blue jeans. The kitchen has a white countertop with various kitchen utensils and appliances on it. There is a painting hanging on the wall in the background. The woman appears to be in the process of cleaning the countertop.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 558,
+    "time_sec": 18.6,
+    "text": "The image is a still from a video. It shows a young woman standing in a kitchen, holding a red stick in her hand. She is wearing a black tank top and blue jeans. The kitchen has a white countertop and a sink with a faucet. There are various kitchen utensils and appliances visible in the background. The image appears to be taken from a low angle, looking down on the woman.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 564,
+    "time_sec": 18.8,
+    "text": "The image is a still from a video. It shows a young woman standing in a kitchen, holding a red baseball bat in her right hand. She is wearing a gray jacket and blue pants. The background shows a kitchen countertop with various kitchen utensils and appliances. The woman appears to be looking down at the bat with a serious expression on her face.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 570,
+    "time_sec": 19.0,
+    "text": "The image is a blurred image of a young woman standing in a kitchen. She is holding a red baseball bat in her right hand and appears to be in the middle of throwing it. The woman has long dark hair and is wearing a blue shirt. The kitchen has white cabinets and a countertop with various kitchen utensils and appliances. The image is taken from a low angle, so the focus is on the woman and the bat.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 576,
+    "time_sec": 19.2,
+    "text": "The image is a close-up of a person's face. The person appears to be in a kitchen or dining area, as there is a white refrigerator visible in the background. The image is slightly blurred, but it seems to be taken from a low angle, with the person's head slightly tilted to the side. The background is a plain white wall with a window on the left side.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 582,
+    "time_sec": 19.4,
+    "text": "The image shows a small room with a white refrigerator on the right side and a small sink on the left side. The walls are painted white and there is a framed picture hanging on the wall above the sink. The floor is tiled and there are a few items scattered around the room. The image is slightly blurred, but it appears to be taken from a distance.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 588,
+    "time_sec": 19.6,
+    "text": "The image shows a small kitchen with a white refrigerator on the right side and a white countertop on the left side. On the countertop, there are various kitchen items such as a coffee maker, a kettle, and a few other kitchen utensils. The walls are painted in a light beige color and there is a framed picture hanging on the wall above the sink. The floor is made of light-colored tiles. The image appears to be taken from a low angle, looking",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 594,
+    "time_sec": 19.8,
+    "text": "The image shows a small kitchen with a white refrigerator on the right side and a white countertop on the left side. On the countertop, there is a silver kettle and a few other kitchen items. The walls are painted in a light beige color and there are a few framed pictures hanging on the wall. The floor is tiled and the overall appearance of the kitchen is clean and minimalistic.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 600,
+    "time_sec": 20.0,
+    "text": "The image shows a small kitchen with a white refrigerator on the right side and a white countertop on the left side. On the countertop, there is a silver kettle and a few other kitchen utensils. The walls are painted white and there are a few framed pictures hanging on the wall. The floor is tiled and the overall color scheme of the kitchen is light and airy.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 606,
+    "time_sec": 20.2,
+    "text": "The image shows a small kitchen with a white refrigerator on the right side and a gray countertop on the left side. On the countertop, there is a silver kettle and a few other kitchen utensils. Above the refrigerator, there are two framed pictures hanging on the wall. The floor is tiled and the walls are painted white. The kitchen appears to be clean and well-maintained.",
+    "model": "florence2"
+  },
+  {
+    "video_id": "00MFE",
+    "frame_index": 612,
+    "time_sec": 20.4,
+    "text": "The image shows a small kitchen with a white refrigerator on the right side and a gray countertop on the left side. On the countertop, there is a silver coffee maker and a few other kitchen utensils. The walls are painted in a light beige color and there are a few framed pictures hanging on the wall. The floor is tiled and the overall appearance of the kitchen is clean and minimalistic.",
+    "model": "florence2"
+  }
+]

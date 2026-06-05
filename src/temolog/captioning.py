@@ -103,7 +103,7 @@ def generate_captions(
     video_id: str,
     frames: list[dict[str, object]],
     *,
-    model: str = "blip",
+    model: str = "florence2",
 ) -> list[CaptionRecord]:
     if model == "blip":
         processor, _model = _load_blip()

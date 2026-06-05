@@ -1,3 +1,6 @@
+# Usage:
+#     python scripts/select_activitynet_subset.py --annotations data/activitynet/activity_net.v1-2.min.json --output artifacts/manifest.json
+#     python scripts/select_activitynet_subset.py --annotations data/activitynet/activity_net.v1-2.min.json --output artifacts/manifest.json --max-items 50
 import json
 from pathlib import Path
 
