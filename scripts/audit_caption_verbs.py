@@ -14,7 +14,10 @@ ACTION_WORDS = {
 
 
 def main() -> None:
-    caption_dir = Path("test_nlp_project/captions")
+    repo_root = Path(__file__).resolve().parents[1]
+    caption_dir = repo_root / "test_nlp_project/captions"
+    if not caption_dir.exists():
+        raise SystemExit(f"Caption directory not found: {caption_dir}")
     counts = Counter()
 
     for path in sorted(caption_dir.glob("*.json")):
