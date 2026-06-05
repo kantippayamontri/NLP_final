@@ -56,7 +56,7 @@ def _extract_answer(raw: str) -> str:
     """Extract the answer text from an LLM response."""
     if "Answer:" not in raw:
         return raw.strip()
-    match = re.search(r"Answer:\s*(.+?)(?:\.\s*Explanation:|\.$|$)", raw)
+    match = re.search(r"Answer:\s*(.+?)(?:\.\s*Explanation:|\.\s*$|$)", raw)
     if match:
         return match.group(1).strip()
     return raw.strip()

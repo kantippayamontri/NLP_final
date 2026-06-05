@@ -69,3 +69,9 @@ def test_extract_answer_falls_back_to_raw():
     raw = "12.5-15.0s"
     result = _extract_answer(raw)
     assert result == "12.5-15.0s"
+
+
+def test_extract_answer_strips_period_with_trailing_whitespace():
+    raw = "Answer: 12.5-15.0s.   "
+    result = _extract_answer(raw)
+    assert result == "12.5-15.0s"
