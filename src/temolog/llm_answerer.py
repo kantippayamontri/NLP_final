@@ -11,18 +11,6 @@ import re
 from temolog.types import CaptionRecord, QueryResult
 
 
-def _build_prompt(query: str, captions: list[CaptionRecord]) -> str:
-    evidence = "\n".join(f"- {c.time_sec}s: {c.text}" for c in captions)
-    return (
-        f"Question: {query}\n\n"
-        f"Evidence captions:\n{evidence}\n\n"
-        "Based only on the evidence above, answer the question. "
-        "If the evidence is not sufficient, say 'No confident answer'. "
-        "Otherwise give a short answer with the best timestamp or time window. "
-        "Format: Answer: <your answer>. Explanation: <one sentence why>."
-    )
-
-
 def _build_evidence_prompt(query: str, event_lines: list[str], caption_lines: list[str]) -> str:
     structured = "\n".join(f"- {line}" for line in event_lines) or "- None"
     captions = "\n".join(f"- {line}" for line in caption_lines) or "- None"
@@ -53,13 +41,13 @@ def _call_llm(prompt: str) -> str:
 
 
 def _extract_answer(raw: str) -> str:
-    """Extract the answer text from an LLM response."""
+    """Extract the answer text after 'Answer:' or fall back to the full raw response."""
     if "Answer:" not in raw:
         return raw.strip()
     match = re.search(r"Answer:\s*(.+?)(?:\.\s*Explanation:|\.\s*$|$)", raw, re.DOTALL)
     if match:
         answer = match.group(1).strip()
-        if "\nExplanation:" in answer or " Explanation:" in answer or answer.startswith("Explanation:") or not answer:
+        if "explanation:" in answer.lower() or not answer:
             return raw.strip()
         return answer
     return raw.strip()
