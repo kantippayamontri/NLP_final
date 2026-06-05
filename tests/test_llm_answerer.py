@@ -87,3 +87,15 @@ def test_extract_answer_handles_internal_period_without_explanation():
     raw = "Answer: At approx. 12.5s."
     result = _extract_answer(raw)
     assert result == "At approx. 12.5s"
+
+
+def test_extract_answer_guards_against_explanation_leakage():
+    raw = "Answer:\nExplanation: the person gives a bag"
+    result = _extract_answer(raw)
+    assert result == raw.strip()
+
+
+def test_extract_answer_empty_answer_fallback():
+    raw = "Answer:   "
+    result = _extract_answer(raw)
+    assert result == raw.strip()
