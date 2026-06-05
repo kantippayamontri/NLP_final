@@ -63,9 +63,7 @@ def decide_route(query: str, pattern: QueryPattern, meta: dict[str, object]) -> 
     if score >= SYMBOLIC_ROUTE_THRESHOLD:
         return RouteDecision("symbolic", score, reasons, True)
     if score >= STRUCTURED_ROUTE_THRESHOLD:
-        resolved_steps = int(meta["resolved_steps"])
-        total_steps = int(meta["total_steps"])
-        return RouteDecision("structured", score, reasons, resolved_steps == total_steps)
+        return RouteDecision("structured", score, reasons, False)
     return RouteDecision("rag", score, reasons, False)
 
 

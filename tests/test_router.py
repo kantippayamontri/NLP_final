@@ -34,6 +34,15 @@ def test_decide_route_prefers_structured_for_partial_symbolic_query():
     assert 0.35 <= decision.score < 0.60
 
 
+def test_decide_route_structured_disables_symbolic_exact():
+    pattern, meta = analyze_query("person carry bag near door")
+    decision = decide_route("person carry bag near door", pattern, meta)
+
+    assert decision.primary_route == "structured"
+    assert decision.allow_symbolic_exact is False
+    assert 0.35 <= decision.score < 0.60
+
+
 def test_decide_route_prefers_rag_for_open_ended_query():
     pattern, meta = analyze_query("where is bread near sink")
     decision = decide_route("where is bread near sink", pattern, meta)

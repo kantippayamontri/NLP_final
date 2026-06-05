@@ -155,7 +155,7 @@ def run_auto_route(
         return run_rag(video_id, captions, query)
 
     events = None
-    if decision.allow_symbolic_exact:
+    if decision.primary_route == "symbolic" and decision.allow_symbolic_exact:
         symbolic = run_symbolic(
             video_id,
             captions,
