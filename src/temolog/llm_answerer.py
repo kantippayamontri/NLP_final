@@ -59,7 +59,7 @@ def _extract_answer(raw: str) -> str:
     match = re.search(r"Answer:\s*(.+?)(?:\.\s*Explanation:|\.\s*$|$)", raw, re.DOTALL)
     if match:
         answer = match.group(1).strip()
-        if answer.startswith("Explanation:") or not answer:
+        if "\nExplanation:" in answer or " Explanation:" in answer or answer.startswith("Explanation:") or not answer:
             return raw.strip()
         return answer
     return raw.strip()

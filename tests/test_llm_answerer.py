@@ -99,3 +99,9 @@ def test_extract_answer_empty_answer_fallback():
     raw = "Answer:   "
     result = _extract_answer(raw)
     assert result == raw.strip()
+
+
+def test_extract_answer_guards_against_newline_explanation_leakage():
+    raw = "Answer: 12.5s\nExplanation: person gives bag"
+    result = _extract_answer(raw)
+    assert result == raw.strip()
