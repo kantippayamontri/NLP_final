@@ -7,34 +7,27 @@ from pathlib import Path
 
 from temolog.captioning import load_cached_captions
 from temolog.events import filter_short_events, merge_predicates_to_events
-from temolog.llm_answerer import answer_from_captions
+from temolog.llm_answerer import answer_from_captions, answer_from_evidence
 from temolog.logic import extract_predicates
 from temolog.matcher import match_pattern
-from temolog.query import parse_query
-from temolog.retrieval import retrieve_captions
-from temolog.router import route_query
+from temolog.query import analyze_query, parse_query
+from temolog.retrieval import retrieve_captions, retrieve_events
+from temolog.router import decide_route
 from temolog.symbolic_cache import get_or_build_events
 from temolog.types import QueryResult
 from temolog.video_io import sample_video_frames
 
 
-def _has_unresolved_predicate(pattern) -> bool:
-    """Return True if any query step has no canonical predicate (unknown verb)."""
-    return any(step.get("predicate") is None for step in pattern.steps)
-
-
-def run_symbolic(
+def _get_events(
     video_id: str,
     captions: list,
-    query: str,
-    pattern,
     *,
     model: str,
-    method: str = "srl",
-    gap_threshold: float = 0.6,
-    min_event_duration: float = 0.4,
+    method: str,
+    gap_threshold: float,
+    min_event_duration: float,
     symbolic_cache_dir: Path = Path("artifacts/symbolic_cache"),
-) -> QueryResult:
+):
     def build_events():
         predicates = []
         for cap in captions:
@@ -60,6 +53,30 @@ def run_symbolic(
         builder=build_events,
     )
     print(f"Symbolic cache: {'hit' if cache_hit else 'miss'} ({cache_path})")
+    return events
+
+
+def run_symbolic(
+    video_id: str,
+    captions: list,
+    query: str,
+    pattern,
+    *,
+    model: str,
+    method: str = "srl",
+    gap_threshold: float = 0.6,
+    min_event_duration: float = 0.4,
+    symbolic_cache_dir: Path = Path("artifacts/symbolic_cache"),
+) -> QueryResult:
+    events = _get_events(
+        video_id,
+        captions,
+        model=model,
+        method=method,
+        gap_threshold=gap_threshold,
+        min_event_duration=min_event_duration,
+        symbolic_cache_dir=symbolic_cache_dir,
+    )
 
     matches = match_pattern(video_id, events, pattern)
     if not matches:
@@ -75,14 +92,107 @@ def run_symbolic(
         route="symbolic",
         answer=[f"{m.start_time:.1f}-{m.end_time:.1f}s" for m in matches],
         explanation="\n".join(m.explanation for m in matches),
-        confidence=1.0,
+        confidence=0.95,
         evidence=[e.type for m in matches for e in m.matched_events],
     )
+
+
+def run_structured(
+    video_id: str,
+    captions: list,
+    query: str,
+    *,
+    events: list | None = None,
+    model: str,
+    method: str,
+    gap_threshold: float = 0.6,
+    min_event_duration: float = 0.4,
+) -> QueryResult:
+    if events is None:
+        events = _get_events(
+            video_id,
+            captions,
+            model=model,
+            method=method,
+            gap_threshold=gap_threshold,
+            min_event_duration=min_event_duration,
+        )
+    ranked = retrieve_events(query, events, top_k=5)
+    if not ranked or ranked[0][2] < 0.45:
+        return QueryResult(
+            route="structured",
+            answer=None,
+            explanation="No strong structured retrieval result",
+            confidence=0.0,
+            evidence=[],
+        )
+
+    event_lines = [summary for _, summary, _ in ranked]
+    caption_lines = [f"{c.time_sec}s: {c.text}" for c in retrieve_captions(query, captions, top_k=3)]
+    return answer_from_evidence(query, event_lines, caption_lines, route="structured")
 
 
 def run_rag(video_id: str, captions: list, query: str) -> QueryResult:
     retrieved = retrieve_captions(query, captions, top_k=5)
     return answer_from_captions(query, retrieved)
+
+
+def run_auto_route(
+    video_id: str,
+    captions: list,
+    query: str,
+    *,
+    model: str,
+    method: str,
+    gap_threshold: float,
+    min_event_duration: float,
+) -> QueryResult:
+    pattern, meta = analyze_query(query)
+    decision = decide_route(query, pattern, meta)
+    print(f"Router decision: {decision.primary_route} (score={decision.score:.2f}, reasons={decision.reasons})")
+
+    if decision.primary_route == "rag":
+        return run_rag(video_id, captions, query)
+
+    events = None
+    if decision.allow_symbolic_exact:
+        symbolic = run_symbolic(
+            video_id,
+            captions,
+            query,
+            pattern,
+            model=model,
+            method=method,
+            gap_threshold=gap_threshold,
+            min_event_duration=min_event_duration,
+        )
+        if symbolic.answer:
+            return symbolic
+        # If symbolic miss and we were in symbolic-first mode, try structured fallback
+        if decision.primary_route == "symbolic":
+            events = _get_events(
+                video_id,
+                captions,
+                model=model,
+                method=method,
+                gap_threshold=gap_threshold,
+                min_event_duration=min_event_duration,
+            )
+
+    structured = run_structured(
+        video_id,
+        captions,
+        query,
+        events=events,
+        model=model,
+        method=method,
+        gap_threshold=gap_threshold,
+        min_event_duration=min_event_duration,
+    )
+    if structured.answer:
+        return structured
+
+    return run_rag(video_id, captions, query)
 
 
 def main() -> None:
@@ -119,20 +229,13 @@ def main() -> None:
         captions = generate_captions(video_id, frames, model=args.model)
         save_captions(cache_path, captions)
 
-    pattern = parse_query(args.query)
-
     if args.route == "rag":
         result = run_rag(video_id, captions, args.query)
     elif args.route == "symbolic":
+        pattern = parse_query(args.query)
         result = run_symbolic(video_id, captions, args.query, pattern, model=args.model, method=args.method, gap_threshold=args.gap_threshold, min_event_duration=args.min_event_duration)
     else:  # auto
-        if _has_unresolved_predicate(pattern):
-            print(f"Verb not in canonical predicates — falling back to RAG.")
-            result = run_rag(video_id, captions, args.query)
-        elif route_query(args.query) == "symbolic":
-            result = run_symbolic(video_id, captions, args.query, pattern, model=args.model, method=args.method, gap_threshold=args.gap_threshold, min_event_duration=args.min_event_duration)
-        else:
-            result = run_rag(video_id, captions, args.query)
+        result = run_auto_route(video_id, captions, args.query, model=args.model, method=args.method, gap_threshold=args.gap_threshold, min_event_duration=args.min_event_duration)
 
     print(f"Route: {result.route}")
     print(f"Confidence: {result.confidence}")
