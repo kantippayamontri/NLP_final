@@ -65,3 +65,15 @@ def test_normalize_action_text_preserves_manual_alias_fast_path(monkeypatch):
     result = normalization.normalize_action_text("jogging")
 
     assert result == {"predicate": "walk", "source": "manual", "score": 1.0}
+
+
+def test_normalize_action_text_exact_canonical_name_bypasses_model(monkeypatch):
+    class ExplodingModel:
+        def encode(self, value, convert_to_tensor=True):
+            raise AssertionError("exact canonical names should not call encode")
+
+    monkeypatch.setattr(normalization, "_MODEL", ExplodingModel())
+
+    result = normalization.normalize_action_text("walk")
+
+    assert result == {"predicate": "walk", "source": "manual", "score": 1.0}
