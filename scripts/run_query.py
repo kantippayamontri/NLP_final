@@ -1,15 +1,19 @@
+# Usage:
+#     python scripts/run_query.py 0A8CF "person hold pen"
+#     python scripts/run_query.py 01K8X "person hold plate" --min-event-duration 0.4
+#     python scripts/run_query.py 0A8CF "person sit" --route symbolic
 import argparse
 from pathlib import Path
 
 from temolog.captioning import load_cached_captions
-from temolog.events import merge_predicates_to_events
+from temolog.events import filter_short_events, merge_predicates_to_events
 from temolog.llm_answerer import answer_from_captions
-from temolog.logic import dep_to_logic
+from temolog.logic import extract_predicates
 from temolog.matcher import match_pattern
-from temolog.parsing import parse_text
 from temolog.query import parse_query
 from temolog.retrieval import retrieve_captions
 from temolog.router import route_query
+from temolog.symbolic_cache import get_or_build_events
 from temolog.types import QueryResult
 from temolog.video_io import sample_video_frames
 
@@ -19,17 +23,46 @@ def _has_unresolved_predicate(pattern) -> bool:
     return any(step.get("predicate") is None for step in pattern.steps)
 
 
-def run_symbolic(video_id: str, captions: list, query: str, pattern) -> QueryResult:
-    predicates = []
-    for cap in captions:
-        doc = parse_text(cap.text)
-        preds = dep_to_logic(doc, frame_index=cap.frame_index, time_sec=cap.time_sec)
-        predicates.extend(preds)
+def run_symbolic(
+    video_id: str,
+    captions: list,
+    query: str,
+    pattern,
+    *,
+    model: str,
+    method: str = "srl",
+    gap_threshold: float = 0.6,
+    min_event_duration: float = 0.4,
+    symbolic_cache_dir: Path = Path("artifacts/symbolic_cache"),
+) -> QueryResult:
+    def build_events():
+        predicates = []
+        for cap in captions:
+            preds = extract_predicates(
+                cap.text,
+                frame_index=cap.frame_index,
+                time_sec=cap.time_sec,
+                method=method,
+            )
+            predicates.extend(preds)
 
-    events = merge_predicates_to_events(predicates)
-    try:
-        match = match_pattern(video_id, events, pattern)
-    except ValueError:
+        events = merge_predicates_to_events(predicates, gap_threshold=gap_threshold)
+        return filter_short_events(events, min_duration=min_event_duration)
+
+    events, cache_hit, cache_path = get_or_build_events(
+        video_id=video_id,
+        captions=captions,
+        model=model,
+        method=method,
+        gap_threshold=gap_threshold,
+        min_event_duration=min_event_duration,
+        cache_dir=symbolic_cache_dir,
+        builder=build_events,
+    )
+    print(f"Symbolic cache: {'hit' if cache_hit else 'miss'} ({cache_path})")
+
+    matches = match_pattern(video_id, events, pattern)
+    if not matches:
         return QueryResult(
             route="symbolic",
             answer=None,
@@ -40,10 +73,10 @@ def run_symbolic(video_id: str, captions: list, query: str, pattern) -> QueryRes
 
     return QueryResult(
         route="symbolic",
-        answer=f"{match.start_time:.1f}-{match.end_time:.1f}",
-        explanation=match.explanation,
-        confidence=match.confidence,
-        evidence=[e.type for e in match.matched_events],
+        answer=[f"{m.start_time:.1f}-{m.end_time:.1f}s" for m in matches],
+        explanation="\n".join(m.explanation for m in matches),
+        confidence=1.0,
+        evidence=[e.type for m in matches for e in m.matched_events],
     )
 
 
@@ -57,10 +90,16 @@ def main() -> None:
     parser.add_argument("video", help="Video ID or path to .mp4")
     parser.add_argument("query", help="Natural language query")
     parser.add_argument("--fps", type=int, default=5)
-    parser.add_argument("--model", choices=["blip", "florence2"], default="blip",
-                        help="Captioning model (default: blip)")
+    parser.add_argument("--model", choices=["blip", "florence2"], default="florence2",
+                        help="Captioning model (default: florence2)")
     parser.add_argument("--route", choices=["auto", "symbolic", "rag"], default="auto",
-                        help="Query route: auto (router decides), symbolic (force dep-tree matching), or rag (force LLM)")
+                        help="Query route: auto (router decides), symbolic (force SRL matching), or rag (force LLM)")
+    parser.add_argument("--method", choices=["dep", "srl"], default="srl",
+                        help="Predicate extraction method: dep (spaCy dep tree) or srl (HuggingFace SRL)")
+    parser.add_argument("--gap-threshold", type=float, default=0.6,
+                        help="Max gap in seconds to merge into one event (default: 0.6)")
+    parser.add_argument("--min-event-duration", type=float, default=0.4,
+                        help="Minimum event duration in seconds to match (default: 0.4)")
     args = parser.parse_args()
 
     raw_arg = args.video
@@ -85,19 +124,23 @@ def main() -> None:
     if args.route == "rag":
         result = run_rag(video_id, captions, args.query)
     elif args.route == "symbolic":
-        result = run_symbolic(video_id, captions, args.query, pattern)
+        result = run_symbolic(video_id, captions, args.query, pattern, model=args.model, method=args.method, gap_threshold=args.gap_threshold, min_event_duration=args.min_event_duration)
     else:  # auto
         if _has_unresolved_predicate(pattern):
             print(f"Verb not in canonical predicates — falling back to RAG.")
             result = run_rag(video_id, captions, args.query)
         elif route_query(args.query) == "symbolic":
-            result = run_symbolic(video_id, captions, args.query, pattern)
+            result = run_symbolic(video_id, captions, args.query, pattern, model=args.model, method=args.method, gap_threshold=args.gap_threshold, min_event_duration=args.min_event_duration)
         else:
             result = run_rag(video_id, captions, args.query)
 
     print(f"Route: {result.route}")
-    print(f"Answer: {result.answer}")
     print(f"Confidence: {result.confidence}")
+    if result.answer:
+        for i, ts in enumerate(result.answer, 1):
+            print(f"  Match {i}: {ts}")
+    else:
+        print(f"Answer: None")
     print(f"Explanation: {result.explanation}")
     print("Evidence:")
     for ev in result.evidence:

@@ -104,3 +104,53 @@ def test_get_or_build_events_invalidates_when_caption_text_changes(tmp_path: Pat
     path_b = build_symbolic_cache_path(tmp_path, "demo", changed, "florence2", "srl", 0.6, 0.4)
 
     assert path_a != path_b
+
+
+from temolog.captioning import load_cached_captions
+from temolog.events import filter_short_events, merge_predicates_to_events
+from temolog.logic import extract_predicates
+from temolog.symbolic_cache import get_or_build_events
+
+
+def test_real_caption_events_reuse_persistent_cache(tmp_path):
+    captions = load_cached_captions(Path("test_nlp_project/captions/0A8CF_florence2.json"))[:8]
+    calls = {"count": 0}
+
+    def builder():
+        calls["count"] += 1
+        predicates = []
+        for cap in captions:
+            predicates.extend(
+                extract_predicates(cap.text, cap.frame_index, cap.time_sec, method="srl")
+            )
+        events = merge_predicates_to_events(predicates, gap_threshold=0.6)
+        return filter_short_events(events, min_duration=0.4)
+
+    events1, cache_hit1, _ = get_or_build_events(
+        video_id="0A8CF",
+        captions=captions,
+        model="florence2",
+        method="srl",
+        gap_threshold=0.6,
+        min_event_duration=0.4,
+        cache_dir=tmp_path,
+        builder=builder,
+    )
+    first_calls = calls["count"]
+
+    events2, cache_hit2, _ = get_or_build_events(
+        video_id="0A8CF",
+        captions=captions,
+        model="florence2",
+        method="srl",
+        gap_threshold=0.6,
+        min_event_duration=0.4,
+        cache_dir=tmp_path,
+        builder=builder,
+    )
+
+    assert cache_hit1 is False
+    assert cache_hit2 is True
+    assert events1
+    assert events2
+    assert calls["count"] == first_calls
