@@ -2,27 +2,29 @@ from sentence_transformers import SentenceTransformer
 from sentence_transformers.util import cos_sim
 
 CANONICAL_PREDICATES = {
-    "walk": "person walking",
-    "hold": "person holding an object",
-    "take": "person taking an object",
-    "put": "person putting an object down",
-    "open": "person opening an object",
-    "close": "person closing an object",
-    "sit": "person sitting",
-    "stand": "person standing",
-    "give": "person giving an object to another person",
-    "leave": "person leaving a room or space",
-    "enter": "person entering a room or space",
-    "watch": "person watching a screen or object",
-    "eat": "person eating or drinking",
-    "throw": "person throwing an object",
-    "carry": "person carrying an object while walking",
+    "walk": "a person walking running jogging striding moving through a room doorway or hallway",
+    "hold": "a person holding grasping gripping carrying clutching or having an object in their hands bag towel book phone",
+    "take": "a person taking picking up grabbing collecting or removing an object from somewhere a table shelf drawer or bag",
+    "put": "a person putting placing setting down or positioning an object on a table desk shelf counter or surface",
+    "open": "a person opening pulling open or swinging open a door cabinet drawer window refrigerator or container",
+    "close": "a person closing shutting or pushing shut a door cabinet drawer window refrigerator or container",
+    "sit": "a person sitting seated settling or sitting down on a chair sofa couch seat bench or surface",
+    "stand": "a person standing standing up rising or getting up from a seated position chair sofa or ground",
+    "give": "a person giving handing passing delivering or offering an object to another person",
+    "leave": "a person leaving exiting walking out of departing from or going away from a room doorway or space",
+    "enter": "a person entering coming into walking into stepping into or arriving in a room doorway or space",
+    "watch": "a person watching viewing looking at observing or staring at a television screen laptop computer or display",
+    "eat": "a person eating drinking consuming food having a meal or sipping a beverage drink",
+    "throw": "a person throwing tossing hurling flinging or launching an object ball",
+    "carry": "a person carrying transporting hauling lugging or bearing an object bag box while walking or moving",
 }
 
 MANUAL_ALIASES = {
     "jog": "walk",
     "jogging": "walk",
     "walking": "walk",
+    "running": "walk",
+    "run": "walk",
     "grasp": "hold",
     "grabbing": "hold",
     "holding": "hold",
@@ -33,9 +35,21 @@ MANUAL_ALIASES = {
     "putting": "put",
     "placing": "put",
     "opening": "open",
+    "opened": "open",
     "closing": "close",
+    "closed": "close",
     "sitting": "sit",
+    "sits": "sit",
+    "sat": "sit",
     "standing": "stand",
+    "stood": "stand",
+    "entering": "enter",
+    "leaving": "leave",
+    "hand": "give",
+    "hands": "give",
+    "handing": "give",
+    "giving": "give",
+    "gave": "give",
     "watching": "watch",
     "eating": "eat",
     "drinking": "eat",
@@ -44,6 +58,9 @@ MANUAL_ALIASES = {
 }
 
 _MODEL = None
+_CANONICAL_NAMES = tuple(CANONICAL_PREDICATES.keys())
+_CANONICAL_LABELS = tuple(CANONICAL_PREDICATES.values())
+_CANONICAL_LABEL_VECTORS = None
 
 
 def get_normalization_model() -> SentenceTransformer:
@@ -53,12 +70,18 @@ def get_normalization_model() -> SentenceTransformer:
     return _MODEL
 
 
+def _get_canonical_label_vectors():
+    global _CANONICAL_LABEL_VECTORS
+    model = get_normalization_model()
+    if _CANONICAL_LABEL_VECTORS is None:
+        _CANONICAL_LABEL_VECTORS = model.encode(list(_CANONICAL_LABELS), convert_to_tensor=True)
+    return _CANONICAL_NAMES, _CANONICAL_LABEL_VECTORS
+
+
 def _nearest_canonical_predicate(text: str, threshold: float = 0.55) -> tuple[str | None, float]:
     model = get_normalization_model()
-    labels = list(CANONICAL_PREDICATES.values())
-    names = list(CANONICAL_PREDICATES.keys())
+    names, label_vectors = _get_canonical_label_vectors()
     text_vector = model.encode(text, convert_to_tensor=True)
-    label_vectors = model.encode(labels, convert_to_tensor=True)
     scores = cos_sim(text_vector, label_vectors)[0]
     best_index = max(range(len(names)), key=lambda idx: float(scores[idx]))
     best_score = float(scores[best_index])
@@ -99,6 +122,9 @@ def normalize_action_text(text: str, threshold: float = 0.55) -> dict[str, str |
     lowered = text.strip().lower()
     if lowered in MANUAL_ALIASES:
         return {"predicate": MANUAL_ALIASES[lowered], "source": "manual", "score": 1.0}
+
+    if lowered in CANONICAL_PREDICATES:
+        return {"predicate": lowered, "source": "manual", "score": 1.0}
 
     predicate, score = _nearest_canonical_predicate(lowered, threshold=threshold)
     if predicate is not None:

@@ -18,3 +18,50 @@ def test_normalize_action_text_uses_embedding_fallback(monkeypatch):
 
     assert result["predicate"] == "hold"
     assert result["source"] == "embedding"
+
+
+import temolog.normalization as normalization
+
+
+class _FakeRow:
+    def __init__(self, values):
+        self._values = values
+
+    def __getitem__(self, index):
+        return self._values[index]
+
+
+def test_normalize_action_text_encodes_canonical_labels_once(monkeypatch):
+    calls = []
+
+    class FakeModel:
+        def encode(self, value, convert_to_tensor=True):
+            calls.append(value)
+            if isinstance(value, list):
+                return [f"label-{i}" for i, _ in enumerate(value)]
+            return f"text:{value}"
+
+    def fake_cos_sim(text_vector, label_vectors):
+        return [_FakeRow([0.81] + [0.05] * (len(label_vectors) - 1))]
+
+    monkeypatch.setattr(normalization, "_MODEL", FakeModel())
+    monkeypatch.setattr(normalization, "_CANONICAL_LABEL_VECTORS", None)
+    monkeypatch.setattr(normalization, "cos_sim", fake_cos_sim)
+
+    normalization.normalize_action_text("gripping")
+    normalization.normalize_action_text("clutching")
+
+    label_calls = [value for value in calls if isinstance(value, list)]
+    assert len(label_calls) == 1
+
+
+def test_normalize_action_text_preserves_manual_alias_fast_path(monkeypatch):
+    class ExplodingModel:
+        def encode(self, value, convert_to_tensor=True):
+            raise AssertionError("manual aliases should not call encode")
+
+    monkeypatch.setattr(normalization, "_MODEL", ExplodingModel())
+
+    result = normalization.normalize_action_text("jogging")
+
+    assert result == {"predicate": "walk", "source": "manual", "score": 1.0}
