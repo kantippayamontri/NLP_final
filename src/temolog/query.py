@@ -1,4 +1,5 @@
-from temolog.logic import SUPPORTED_ACTIONS, VERB_MAP, dep_to_logic
+from temolog.events import _normalize_subject
+from temolog.logic import LOCATION_PREDICATES, OBJECT_PREDICATES, SUPPORTED_ACTIONS, VERB_MAP, dep_to_logic
 from temolog.normalization import normalize_action_text
 from temolog.parsing import parse_text
 from temolog.types import QueryPattern
@@ -6,9 +7,12 @@ from temolog.types import QueryPattern
 
 def _normalize_step(step: dict[str, object]) -> dict[str, object]:
     normalized = normalize_action_text(str(step["predicate"]))
+    args = dict(step["args"])
+    if "subject" in args:
+        args["subject"] = _normalize_subject(args["subject"])
     return {
         "predicate": normalized["predicate"] or step["predicate"],
-        "args": step["args"],
+        "args": args,
     }
 
 
@@ -46,9 +50,9 @@ def _extract_fallback(doc, inherited_subject: str | None = None):
                 args["object"] = direct_object
             if recipient:
                 args["recipient"] = recipient
-        elif predicate in {"take", "hold", "put", "open", "close"} and direct_object:
+        elif predicate in OBJECT_PREDICATES and direct_object:
             args["object"] = direct_object
-        elif predicate in {"enter", "leave", "walk"} and location:
+        elif predicate in LOCATION_PREDICATES and location:
             args["location"] = location
 
         if inherited_subject and "subject" not in args:

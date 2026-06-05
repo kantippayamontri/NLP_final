@@ -18,11 +18,22 @@ VERB_MAP = {
     "put": "put",
     "watch": "watch",
     "eat": "eat",
-    "drink": "eat",
+    "drink": "drink",
     "throw": "throw",
     "carry": "carry",
+    "write": "write",
+    "read": "read",
+    "wash": "wash",
+    "clean": "clean",
+    "play": "play",
+    "draw": "draw",
 }
 
+OBJECT_PREDICATES = {
+    "take", "hold", "put", "open", "close", "watch", "eat", "drink",
+    "throw", "carry", "write", "read", "wash", "clean", "play", "draw",
+}
+LOCATION_PREDICATES = {"enter", "leave", "walk"}
 SUPPORTED_ACTIONS = set(VERB_MAP) | set(MANUAL_ALIASES)
 
 
@@ -32,7 +43,7 @@ def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord
         lemma = token.lemma_.lower()
         if lemma not in SUPPORTED_ACTIONS:
             if token.pos_ == "VERB":
-                normalized = normalize_action_text(lemma)
+                normalized = normalize_action_text(lemma, threshold=0.40)
                 if normalized["predicate"]:
                     lemma = normalized["predicate"]
                 else:
@@ -60,7 +71,7 @@ def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord
         if subject is None and token.dep_ in {"acl", "xcomp"} and token.head.pos_ in {"NOUN", "PROPN"}:
             subject = token.head.lemma_.lower()
 
-        normalized = normalize_action_text(lemma)
+        normalized = normalize_action_text(lemma, threshold=0.40)
         predicate = VERB_MAP.get(lemma, normalized["predicate"])
         if predicate is None:
             continue
@@ -71,9 +82,9 @@ def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord
                 args["object"] = direct_object
             if recipient:
                 args["recipient"] = recipient
-        elif predicate in {"take", "hold", "put", "open", "close", "watch", "eat", "throw", "carry"} and direct_object:
+        elif predicate in OBJECT_PREDICATES and direct_object:
             args["object"] = direct_object
-        elif predicate in {"enter", "leave", "walk"} and location:
+        elif predicate in LOCATION_PREDICATES and location:
             args["location"] = location
 
         if args.get("subject"):
@@ -88,3 +99,31 @@ def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord
                 )
             )
     return records
+
+
+def extract_predicates(
+    text: str,
+    frame_index: int,
+    time_sec: float,
+    method: str = "dep",
+) -> list[PredicateRecord]:
+    """Dispatch to dep-tree or SRL predicate extractor.
+
+    Args:
+        text:        caption string
+        frame_index: frame position
+        time_sec:    timestamp
+        method:      "dep" (spaCy dependency tree) or "srl" (AllenNLP SRL)
+
+    Returns:
+        list of PredicateRecord
+    """
+    if method == "dep":
+        from temolog.parsing import parse_text
+        doc = parse_text(text)
+        return dep_to_logic(doc, frame_index=frame_index, time_sec=time_sec)
+    elif method == "srl":
+        from temolog.srl import srl_to_logic
+        return srl_to_logic(text, frame_index=frame_index, time_sec=time_sec)
+    else:
+        raise ValueError(f"Unknown method '{method}'. Use 'dep' or 'srl'.")
