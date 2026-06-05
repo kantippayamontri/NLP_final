@@ -1,6 +1,10 @@
 """Simple explicit router: decides whether a query should use the symbolic path or the RAG/LLM fallback."""
 
-_CANONICAL_ACTIONS = {"sit", "stand", "hold", "walk", "take", "put", "open", "close", "give", "leave", "enter", "watch", "eat", "throw", "carry"}
+_CANONICAL_ACTIONS = {
+    "sit", "stand", "hold", "walk", "take", "put", "open", "close",
+    "give", "leave", "enter", "watch", "eat", "drink", "throw", "carry",
+    "write", "read", "wash", "clean", "play", "draw",
+}
 _DETAIL_PHRASES = {"in front of", "near", "next to", "beside", "behind", "on top of", "under"}
 
 
