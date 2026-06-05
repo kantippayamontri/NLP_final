@@ -6,6 +6,7 @@ shown to the LLM — never the full video or full caption dataset.
 """
 
 import os
+import re
 
 from temolog.types import CaptionRecord, QueryResult
 
@@ -51,6 +52,16 @@ def _call_llm(prompt: str) -> str:
         return "No confident answer"
 
 
+def _extract_answer(raw: str) -> str:
+    """Extract the answer text from an LLM response."""
+    if "Answer:" not in raw:
+        return raw.strip()
+    match = re.search(r"Answer:\s*(.+?)(?:\.\s*Explanation:|\.$|$)", raw)
+    if match:
+        return match.group(1).strip()
+    return raw.strip()
+
+
 def answer_from_evidence(
     query: str,
     event_lines: list[str],
@@ -73,7 +84,7 @@ def answer_from_evidence(
         )
 
     base_confidence = 0.75 if event_lines else 0.55
-    answer = raw.split("Answer:")[-1].split(".")[0].strip() if "Answer:" in raw else raw.strip()
+    answer = _extract_answer(raw)
     return QueryResult(
         route=route,
         answer=[answer],

@@ -1,6 +1,6 @@
 from unittest.mock import patch
 
-from temolog.llm_answerer import _build_evidence_prompt, answer_from_captions, answer_from_evidence
+from temolog.llm_answerer import _build_evidence_prompt, _extract_answer, answer_from_captions, answer_from_evidence
 from temolog.types import CaptionRecord
 
 
@@ -45,3 +45,27 @@ def test_answer_from_evidence_abstains_when_llm_abstains():
     assert result.answer is None
     assert result.confidence == 0.0
     assert result.route == "structured"
+
+
+def test_extract_answer_preserves_decimal_timestamps():
+    raw = "Answer: 12.5-15.0s. Explanation: person gives bag"
+    result = _extract_answer(raw)
+    assert result == "12.5-15.0s"
+
+
+def test_extract_answer_preserves_single_decimal():
+    raw = "Answer: 3.5s. Explanation: person sits"
+    result = _extract_answer(raw)
+    assert result == "3.5s"
+
+
+def test_extract_answer_without_explanation():
+    raw = "Answer: 12.5-15.0s."
+    result = _extract_answer(raw)
+    assert result == "12.5-15.0s"
+
+
+def test_extract_answer_falls_back_to_raw():
+    raw = "12.5-15.0s"
+    result = _extract_answer(raw)
+    assert result == "12.5-15.0s"
