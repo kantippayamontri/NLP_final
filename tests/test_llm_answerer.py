@@ -1,6 +1,6 @@
 from unittest.mock import patch
 
-from temolog.llm_answerer import answer_from_captions
+from temolog.llm_answerer import _build_evidence_prompt, answer_from_captions, answer_from_evidence
 from temolog.types import CaptionRecord
 
 
@@ -17,3 +17,31 @@ def test_answer_from_captions_returns_timestamp_and_explanation():
     assert any("12" in a for a in result.answer)
     assert result.confidence > 0.5
     assert result.route == "rag"
+
+
+def test_build_evidence_prompt_includes_structured_and_caption_sections():
+    prompt = _build_evidence_prompt(
+        "when did person give bag",
+        ["12.0-15.0s | give | subject=person | object=bag | recipient=woman"],
+        ["12.2s: a man hands a bag to a woman"],
+    )
+
+    assert "Structured event evidence" in prompt
+    assert "Caption evidence" in prompt
+    assert "12.0-15.0s | give" in prompt
+    assert "12.2s: a man hands a bag to a woman" in prompt
+
+
+def test_answer_from_evidence_abstains_when_llm_abstains():
+    with patch("temolog.llm_answerer._call_llm") as mock_call:
+        mock_call.return_value = "No confident answer"
+        result = answer_from_evidence(
+            "when did person give bag",
+            ["12.0-15.0s | give | subject=person | object=bag | recipient=woman"],
+            ["12.2s: a man hands a bag to a woman"],
+            route="structured",
+        )
+
+    assert result.answer is None
+    assert result.confidence == 0.0
+    assert result.route == "structured"

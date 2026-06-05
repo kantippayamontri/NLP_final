@@ -22,6 +22,20 @@ def _build_prompt(query: str, captions: list[CaptionRecord]) -> str:
     )
 
 
+def _build_evidence_prompt(query: str, event_lines: list[str], caption_lines: list[str]) -> str:
+    structured = "\n".join(f"- {line}" for line in event_lines) or "- None"
+    captions = "\n".join(f"- {line}" for line in caption_lines) or "- None"
+    return (
+        f"Question: {query}\n\n"
+        f"Structured event evidence:\n{structured}\n\n"
+        f"Caption evidence:\n{captions}\n\n"
+        "Prefer structured event evidence when it directly answers the question. "
+        "Use caption evidence to fill missing detail. "
+        "If evidence is insufficient, say 'No confident answer'. "
+        "Format: Answer: <your answer>. Explanation: <one sentence why>."
+    )
+
+
 def _call_llm(prompt: str) -> str:
     """Call an LLM API.  Returns the raw text response or a safe fallback."""
     try:
@@ -37,28 +51,39 @@ def _call_llm(prompt: str) -> str:
         return "No confident answer"
 
 
-def answer_from_captions(query: str, captions: list[CaptionRecord]) -> QueryResult:
-    """Ask the LLM to answer *query* using only the provided *captions*."""
-    prompt = _build_prompt(query, captions)
+def answer_from_evidence(
+    query: str,
+    event_lines: list[str],
+    caption_lines: list[str],
+    *,
+    route: str,
+) -> QueryResult:
+    """Ask the LLM to answer *query* using structured event evidence plus captions."""
+    prompt = _build_evidence_prompt(query, event_lines, caption_lines)
     raw = _call_llm(prompt)
-
-    evidence = [f"{c.time_sec}s: {c.text}" for c in captions]
+    evidence = event_lines + caption_lines
 
     if "no confident answer" in raw.lower():
         return QueryResult(
-            route="rag",
+            route=route,
             answer=None,
-            explanation="LLM could not find a confident answer in the retrieved captions.",
+            explanation="LLM could not find a confident answer in the evidence.",
             confidence=0.0,
             evidence=evidence,
         )
 
-    confidence = 0.8 if any(ch.isdigit() for ch in raw) else 0.5
+    base_confidence = 0.75 if event_lines else 0.55
     answer = raw.split("Answer:")[-1].split(".")[0].strip() if "Answer:" in raw else raw.strip()
     return QueryResult(
-        route="rag",
+        route=route,
         answer=[answer],
         explanation=raw,
-        confidence=confidence,
+        confidence=base_confidence,
         evidence=evidence,
     )
+
+
+def answer_from_captions(query: str, captions: list[CaptionRecord]) -> QueryResult:
+    """Ask the LLM to answer *query* using only the provided *captions*."""
+    caption_lines = [f"{c.time_sec}s: {c.text}" for c in captions]
+    return answer_from_evidence(query, [], caption_lines, route="rag")
