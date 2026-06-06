@@ -1,5 +1,5 @@
 from temolog.events import _normalize_subject
-from temolog.logic import LOCATION_PREDICATES, OBJECT_PREDICATES, SUPPORTED_ACTIONS, VERB_MAP, dep_to_logic
+from temolog.logic import LOCATION_PREDICATES, OBJECT_PREDICATES, SUPPORTED_ACTIONS, VERB_MAP, _extended_dobj_text, dep_to_logic
 from temolog.normalization import MANUAL_ALIASES, normalize_action_text, normalize_object_text
 from temolog.parsing import parse_text
 from temolog.types import QueryPattern
@@ -47,7 +47,7 @@ def _extract_fallback(doc, inherited_subject: str | None = None):
             if child.dep_ in {"nsubj", "nsubjpass"}:
                 subject = child.lemma_.lower()
             elif child.dep_ in {"dobj", "obj"}:
-                direct_object = child.lemma_.lower()
+                direct_object = _extended_dobj_text(child)
             elif child.dep_ == "prep":
                 prep = child.lemma_.lower()
                 pobj = next((grand.lemma_.lower() for grand in child.children if grand.dep_ == "pobj"), None)

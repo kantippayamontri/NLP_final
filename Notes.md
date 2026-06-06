@@ -223,3 +223,340 @@ All scripts expose `--gap-threshold` (default: 0.6s):
 | `benchmark_models.py` | `--gap-threshold 2.0` |
 
 Increase for broader merging (Florence-2 sporadic mentions), decrease for tighter segmentation.
+
+## Temporal Hierarchical Hybrid RAG Upgrade (2026-06-06)
+
+### Problem Before This Upgrade
+
+The original hybrid system had two main answer paths:
+
+```
+Query → symbolic matcher → exact event answer
+      ↘ raw caption RAG → top captions → LLM answer
+```
+
+This worked for clean symbolic queries, but failed often when the symbolic path missed and the raw caption RAG evidence was too thin.
+
+Example failure pattern:
+
+```
+Query: "when hold cup"
+
+Retrieved captions may contain:
+"28.6s: ... holding a cup of coffee in his hand ..."
+
+But if the LLM call fails, abstains, or receives weak context:
+Answer: None
+Explanation: No confident answer
+```
+
+The issue was not always retrieval. Sometimes retrieval found the right caption, but the system did not build strong temporal evidence around it.
+
+### Root Causes Before Upgrade
+
+1. **Raw caption RAG used isolated captions only.**
+   - It retrieved top caption lines but did not include nearby temporal context.
+   - One frame caption might mention the object, while neighboring captions explain the action.
+
+2. **Structured event retrieval was too shallow.**
+   - Events could be retrieved as text summaries, but the system did not expand around the event's time range.
+   - It lacked a richer evidence packet combining event + surrounding captions.
+
+3. **Symbolic exact matching was brittle.**
+   - If predicate extraction missed `hold(person, cup)`, exact matching failed.
+   - Natural caption wording like "cup in his hand" may imply holding but not extract a clean `hold` predicate.
+
+4. **LLM prompt had limited evidence structure.**
+   - The LLM received caption lines or event lines, but not a clear temporal packet with anchor, events, and captions together.
+
+### Tasks Implemented
+
+| Task | File(s) | Improvement |
+|------|---------|-------------|
+| Task 1: Add Retrieval Types | `src/temolog/types.py` | Added `RetrievalAnchor` and `EvidencePacket` dataclasses to represent temporal RAG evidence. |
+| Task 2: Build Retrieval Anchors | `src/temolog/retrieval.py`, `tests/test_retrieval.py` | Added caption anchors, event anchors, rolling window anchors, and dense anchor retrieval. |
+| Task 3: Add Temporal Packet Builder | `src/temolog/temporal_rag.py`, `tests/test_temporal_rag.py` | Added temporal packet expansion: retrieved anchors become packets with nearby captions and nearby events. |
+| Task 4: Add Packet-Aware LLM Answering | `src/temolog/llm_answerer.py`, `tests/test_llm_answerer.py` | Added packet-based prompt and `answer_from_packets()` so LLM sees structured temporal evidence. |
+| Task 5: Integrate Temporal RAG in Query Runner | `scripts/run_query.py`, `tests/test_run_query_temporal_rag.py` | Replaced old structured fallback with Temporal RAG inside `run_auto_route()`. |
+| Task 6: Regression Verification | tests | Verified temporal RAG, retrieval, LLM answering, and query-runner integration. |
+
+### Architecture Before vs After
+
+#### Before
+
+```
+Video → captions → predicates → events
+                         ↓
+Query → parse_query → symbolic matcher
+                         ↓ miss
+                  retrieve top captions
+                         ↓
+                       LLM
+                         ↓
+                      answer / none
+```
+
+#### After
+
+```
+Video → captions → predicates → events
+                         ↓
+Query → analyze_query → router
+                         ↓
+        ┌────────────────┼────────────────┐
+        ↓                ↓                ↓
+  symbolic exact   temporal RAG      raw caption RAG
+        ↓                ↓                ↓
+   exact answer   anchors → packets  top captions
+                         ↓                ↓
+                  packet reranking        ↓
+                         ↓                ↓
+                  packet-aware LLM ←──────┘
+                         ↓
+                       answer
+```
+
+### What Changed Conceptually
+
+The system no longer treats RAG as only "retrieve a few captions and ask LLM." It now builds a richer temporal context first.
+
+New Temporal RAG flow:
+
+```
+query
+  → build retrieval anchors
+      - event anchors
+      - caption anchors
+      - rolling window anchors
+  → retrieve top anchors
+  → expand each anchor into temporal evidence packet
+      - anchor text
+      - nearby EventSpan summaries
+      - nearby caption lines
+  → rerank packets
+  → LLM answers from best packets
+```
+
+### Evidence Packet Example
+
+Before, LLM might see only isolated captions:
+
+```
+28.6s: The boy is holding a cup of coffee in his hand.
+```
+
+After, LLM can receive a packet like:
+
+```
+Packet: 23.6-33.6s
+Anchor: caption | 28.6s | The boy is holding a cup of coffee in his hand.
+
+Events:
+- 28.2-28.8s | hold | subject=person | object=cup
+
+Captions:
+- 23.0s: cup of coffee on the table
+- 24.2s: cup of coffee on the table
+- 28.2s: cup of coffee in his hand
+- 28.6s: holding a cup of coffee in his hand
+```
+
+This gives the LLM stronger grounding than a single caption line.
+
+### Before vs After Summary
+
+| Area | Before | After |
+|------|--------|-------|
+| Retrieval unit | Individual captions or event summaries | Captions + events + rolling windows |
+| Temporal context | Minimal | Expands around anchor time with nearby evidence |
+| Structured fallback | Event-summary retrieval only | Full temporal evidence packet retrieval |
+| LLM evidence | Flat caption/event lines | Packet prompt with anchor, events, captions |
+| Robustness when symbolic fails | Weak | Stronger fallback before raw RAG |
+| Presentation story | Hybrid symbolic + RAG | Temporal Hierarchical Hybrid RAG |
+
+### Main Benefit
+
+The upgrade reduces `No confident answer` cases where the evidence exists but is spread across nearby frames or split between symbolic events and caption text.
+
+Key improvement:
+
+```
+Before: retrieve evidence line → ask LLM
+After: retrieve anchor → gather temporal neighborhood → rerank packet → ask LLM
+```
+
+### Presentation Slide Takeaway
+
+**Before:** TempoLog had symbolic matching plus simple caption RAG fallback.
+
+**After:** TempoLog uses a Temporal Hierarchical Hybrid RAG fallback that retrieves event/caption/window anchors, expands them into time-grounded evidence packets, reranks them, and sends structured packets to the LLM.
+
+One-slide version:
+
+```
+Symbolic match is precise but brittle.
+Raw caption RAG is flexible but thin.
+Temporal RAG bridges them by retrieving time-grounded packets:
+
+event + nearby captions + rolling window context → better LLM evidence.
+```
+
+## Logic Extraction v2 — Object Normalization + Implied Actions (2026-06-06)
+
+### Problem Before This Upgrade
+
+Symbolic extraction from captions was fragile in three ways:
+
+1. **Object vocabulary mismatch.** Captions used synonyms (`mug`, `coffee cup`, `remote control`) but the system stored raw tokens. Query `hold mug` → `hold(object=mug)`, event `hold(object=cup)` → no match.
+
+2. **Implied actions invisible to parser.** Captions like `"cup of coffee in his hand"` mean `hold(person, cup)` but dependency/SRL parsers only extract explicit verbs (`sit`, `show`), missing the implied hold.
+
+3. **Short queries unusable.** `"when hold cup"` is ungrammatical — dependency parser returns empty records. `"open door"` parsed `open` as adjective, not verb.
+
+### Root Causes Before Upgrade
+
+- No object normalization layer — `mug` ≠ `cup`, `remote control` ≠ `remote`.
+- spaCy/SRL only extract syntactic predicates, not semantically implied ones.
+- Query parser required grammatical input; keyword-style queries failed.
+- Multi-word objects (`remote control`, `coffee cup`) split into individual tokens.
+
+### Tasks Implemented
+
+| Task | File(s) | Improvement |
+|------|---------|-------------|
+| Task 1: Add Object Normalization | `src/temolog/normalization.py`, `tests/test_normalization.py` | Added `OBJECT_ALIASES` dict (mug→cup, remote control→remote, backpack→bag, fridge etc.) and `normalize_object_text()`. Aliases built from demo captions in `test_nlp_project/captions/`. |
+| Task 2: Apply Normalization In Extraction + Query | `src/temolog/logic.py`, `src/temolog/srl.py`, `src/temolog/query.py`, tests | Object args normalized consistently: `dep_to_logic`, `srl_to_logic`, `_extract_fallback`, `_normalize_step`. Added `_extended_dobj_text()` for multi-word direct objects (`remote control`). |
+| Task 3: Add Implied Hold Extraction | `src/temolog/implied_actions.py`, `tests/test_implied_actions.py` | High-precision rule: detect `... in ... hand` pattern → infer `hold(person, object)`. Requires literal `in` between object and hand. Rejects `near hand`, `with hand`, `on table`. |
+| Task 4: Integrate Implied Predicates | `src/temolog/logic.py`, `tests/test_logic.py` | `extract_predicates()` now runs explicit (dep/SRL) + implied, then `_dedupe_predicates()`. |
+| Task 5: Improve Keyword Query Fallback | `src/temolog/query.py`, `tests/test_query.py` | Added `_extract_keyword_query()` for short ungrammatical queries. Gated: `object` only for `OBJECT_PREDICATES`, `location` for `LOCATION_PREDICATES`. |
+| Task 6: End-To-End Demo Regression | `tests/test_logical_extraction_demo.py` | Full pipeline test: demo caption → predicates → events → query match. |
+
+### Architecture Before vs After
+
+#### Before
+
+```
+Caption → dep/SRL → PredicateRecord
+                         ↓
+Query → parse_query → match_pattern → answer / miss
+```
+
+#### After
+
+```
+Caption → dep/SRL → explicit PredicateRecord
+             + implied actions → inferred PredicateRecord
+                         ↓
+                    normalize objects (both paths)
+                         ↓
+                    dedupe_predicates
+                         ↓
+Query → parse_query → normalize objects → keyword fallback
+                         ↓
+                   match_pattern → answer / temporal RAG
+```
+
+### What Changed Conceptually
+
+```
+Before:
+  "A boy has a mug in his hand." → sit(boy) or empty (hold missed)
+  "when hold mug" → no parse (ungrammatical)
+  event: hold(object=cup), query: hold(object=mug) → no match
+
+After:
+  "A boy has a mug in his hand." → hold(person, cup) via implied rule
+  "when hold mug" → hold(object=cup) via keyword fallback + normalization
+  event: hold(object=cup), query: hold(object=cup) → match
+```
+
+### Demo Caption Before vs After
+
+Caption:
+```
+"The image shows a young boy sitting at a wooden table with a cup of coffee in his hand."
+```
+
+| Stage | Before | After |
+|-------|--------|-------|
+| Explicit extraction | `show`, `sit` (maybe) | `show`, `sit` |
+| Implied extraction | — | `hold(person, cup)` |
+| Objects normalized | — | `coffee cup` → `cup` |
+| Query `when hold cup` | parse fails | `hold(object=cup)` |
+| Symbolic match | miss | **match at 28.6s** |
+
+### Object Alias Examples
+
+| Caption word | Normalized |
+|-------------|-----------|
+| `mug` | `cup` |
+| `coffee cup` | `cup` |
+| `cups` | `cup` |
+| `remote control` | `remote` |
+| `vacuum cleaner` | `vacuum` |
+| `cell phone`, `cellphone` | `phone` |
+| `backpack`, `purse` | `bag` |
+| `refrigerator` | `fridge` |
+| `sofa`, `leather couch` | `couch` |
+
+### Implied Hold Rule
+
+```
+Detection: <object> ... in ... hand
+Action:    hold(subject=person, object=<normalized object>)
+
+Examples:
+  "cup of coffee in his hand"  → hold(person, cup)  ✓
+  "mug in her hand"            → hold(person, cup)  ✓
+
+Rejected:
+  "cup on the table"               → no hand → skip
+  "cup near his hand"              → no "in" → skip
+  "points at cup with his hand"    → no "in" → skip
+```
+
+### Keyword Fallback Examples
+
+| Query | Before | After |
+|-------|--------|-------|
+| `when hold cup` | parse fails | `hold(object=cup)` |
+| `open door` | `open(args={})` | `open(object=door)` |
+| `hold mug` | `hold(object=mug)` | `hold(object=cup)` |
+| `sit couch` | `sit(object=couch)` | `sit(args={})` |
+| `walk door` | `walk(object=door)` | `walk(args={})` |
+| `close fridge` | `close(object=fridge)` | `close(object=fridge)` |
+
+### Before vs After Summary
+
+| Area | Before | After |
+|------|--------|-------|
+| Object vocabulary | Raw tokens (`mug`, `remote control`) | Normalized (`cup`, `remote`) via aliases |
+| Multi-word objects | Single token (`control`) | Full phrase via `_extended_dobj_text` |
+| Implied actions | None | `in ... hand` → `hold(person, object)` |
+| Short query parsing | Dependency parse only | Keyword fallback for ≤4 word queries |
+| Predicate dedup | None | `_dedupe_predicates()` removes duplicates |
+| Demo caption + query | No match | Match at correct timestamp |
+
+### Main Benefit
+
+The upgrade makes symbolic matching work on natural captions and natural queries simultaneously:
+
+- Captions no longer need to use exact canonical object names — normalization maps synonyms.
+- Captions no longer need explicit action verbs — implied rules detect possession patterns.
+- Queries no longer need full grammatical sentences — keyword fallback handles short forms.
+- Object normalization is consistent across extraction and query parsing, so event and query objects align.
+
+### Presentation Slide Takeaway
+
+**Before:** Symbolic logic extraction was brittle — synonyms broke object matching, implied actions were invisible, short queries failed.
+
+**After:** v2 extraction adds:
+1. Object normalization (mug→cup, remote control→remote)
+2. Implied action rules (cup in hand→hold)
+3. Keyword query fallback (when hold cup→hold(object=cup))
+
+```
+Before: caption + query → different object names → miss
+After:  caption + query → normalized + implied + keyword → match
+```
+

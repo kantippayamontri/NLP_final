@@ -101,3 +101,24 @@ def test_extract_predicates_dedupes_explicit_and_implied_hold():
     )
     holds = [r for r in records if r.predicate == "hold" and r.args.get("object") == "cup"]
     assert len(holds) >= 1
+
+
+def test_extract_predicates_does_not_use_llm_fallback_by_default(monkeypatch):
+    from temolog.logic import extract_predicates
+
+    def fail_if_called(text):
+        raise AssertionError("LLM fallback should not run by default")
+
+    monkeypatch.setattr(
+        "temolog.implied_actions._extract_object_with_small_llm",
+        fail_if_called,
+    )
+
+    records = extract_predicates(
+        "A boy has a cup in his hand.",
+        frame_index=0,
+        time_sec=1.0,
+        method="dep",
+    )
+
+    assert any(r.predicate == "hold" and r.args.get("object") == "cup" for r in records)

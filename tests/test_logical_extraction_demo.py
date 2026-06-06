@@ -40,3 +40,33 @@ def test_demo_caption_cup_in_hand_matches_hold_mug_query():
     assert matches
     assert any(ev.type == "hold" and ev.args.get("object") == "cup"
                for ev in matches[0].matched_events)
+
+
+def test_demo_remote_control_in_hand_matches_remote_query():
+    caption = "A man has a remote control in his hand."
+    predicates = extract_predicates(
+        caption, frame_index=10, time_sec=2.0, method="dep",
+    )
+    events = merge_predicates_to_events(predicates, gap_threshold=0.2)
+
+    pattern, _ = parse_query("when hold remote control")
+    matches = match_pattern("demo", events, pattern)
+
+    assert matches
+    assert matches[0].matched_events[0].type == "hold"
+    assert matches[0].matched_events[0].args["object"] == "remote"
+
+
+def test_demo_water_bottle_in_hand_matches_bottle_query():
+    caption = "A woman has a water bottle in her hand."
+    predicates = extract_predicates(
+        caption, frame_index=12, time_sec=3.0, method="dep",
+    )
+    events = merge_predicates_to_events(predicates, gap_threshold=0.2)
+
+    pattern, _ = parse_query("when hold bottle")
+    matches = match_pattern("demo", events, pattern)
+
+    assert matches
+    assert matches[0].matched_events[0].type == "hold"
+    assert matches[0].matched_events[0].args["object"] == "bottle"
