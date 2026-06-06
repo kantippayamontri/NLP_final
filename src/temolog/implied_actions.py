@@ -15,31 +15,39 @@ def extract_implied_predicates(
     if not hand_indices:
         return []
 
-    records: list[PredicateRecord] = []
-    for token in doc:
-        if token.pos_ not in {"NOUN", "PROPN"}:
-            continue
-        lemma = token.lemma_.lower()
-        obj = normalize_object_text(lemma)
-        if obj is None:
-            continue
-        if obj in {"hand", "hands", "person", "man", "woman", "boy", "girl"}:
-            continue
-        if len(obj) <= 2:
-            continue
+    in_before_hand = {}
+    for hand_idx in hand_indices:
+        for i in range(hand_idx - 1, max(hand_idx - 4, -1), -1):
+            if doc[i].lemma_.lower() == "in":
+                in_before_hand[hand_idx] = i
+                break
 
-        for hand_idx in hand_indices:
-            if token.i < hand_idx and (hand_idx - token.i) <= 6:
-                records.append(
-                    PredicateRecord(
-                        predicate="hold",
-                        args={"subject": "person", "object": obj},
-                        time_sec=time_sec,
-                        frame_index=frame_index,
-                        raw_predicate="implied:in_hand",
-                        normalization_source="implied_rule",
-                    )
+    records: list[PredicateRecord] = []
+    for hand_idx, in_idx in in_before_hand.items():
+        for j in range(in_idx - 1, max(in_idx - 7, -1), -1):
+            token = doc[j]
+            if token.pos_ not in {"NOUN", "PROPN"}:
+                continue
+            lemma = token.lemma_.lower()
+            if j > 0 and doc[j - 1].lemma_.lower() == "of":
+                continue
+            obj = normalize_object_text(lemma)
+            if obj is None:
+                continue
+            if obj in {"hand", "hands", "person", "man", "woman", "boy", "girl"}:
+                continue
+            if len(obj) <= 2:
+                continue
+            records.append(
+                PredicateRecord(
+                    predicate="hold",
+                    args={"subject": "person", "object": obj},
+                    time_sec=time_sec,
+                    frame_index=frame_index,
+                    raw_predicate="implied:in_hand",
+                    normalization_source="implied_rule",
                 )
-                return records
+            )
+            return records
 
     return records

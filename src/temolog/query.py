@@ -99,7 +99,10 @@ def _extract_keyword_query(text: str) -> tuple[str | None, dict[str, str]]:
     for token in tokens[predicate_idx + 1 :]:
         obj = normalize_object_text(token)
         if obj and obj not in SUPPORTED_ACTIONS:
-            args["object"] = obj
+            if predicate in OBJECT_PREDICATES:
+                args["object"] = obj
+            elif predicate in LOCATION_PREDICATES:
+                args["location"] = obj
             break
 
     return predicate, args

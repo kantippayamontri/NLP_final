@@ -40,3 +40,21 @@ def test_implied_hold_handles_coffee_cup_in_hand():
     assert len(records) >= 1
     assert records[0].predicate == "hold"
     assert records[0].args["object"] == "cup"
+
+
+def test_implied_hold_rejects_near_hand():
+    records = extract_implied_predicates(
+        "A cup is on the table near his hand.",
+        frame_index=0,
+        time_sec=1.0,
+    )
+    assert records == []
+
+
+def test_implied_hold_rejects_with_hand_tool_usage():
+    records = extract_implied_predicates(
+        "The boy points at a cup with his hand.",
+        frame_index=0,
+        time_sec=1.0,
+    )
+    assert records == []

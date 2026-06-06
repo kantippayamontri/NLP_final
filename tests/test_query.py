@@ -93,3 +93,15 @@ def test_parse_query_keyword_fallback_handles_open_door():
     assert pattern.steps[0]["predicate"] == "open"
     assert pattern.steps[0]["args"]["object"] == "door"
     assert meta["used_fallback"] is True
+
+
+def test_keyword_fallback_does_not_add_object_to_sit():
+    pattern, _ = parse_query("sit couch")
+    assert pattern.steps[0]["predicate"] == "sit"
+    assert pattern.steps[0]["args"] == {}
+
+
+def test_keyword_fallback_does_not_add_object_to_walk():
+    pattern, _ = parse_query("walk door")
+    assert pattern.steps[0]["predicate"] == "walk"
+    assert pattern.steps[0]["args"] == {}
