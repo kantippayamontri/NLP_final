@@ -8,7 +8,7 @@ shown to the LLM — never the full video or full caption dataset.
 import os
 import re
 
-from temolog.types import CaptionRecord, QueryResult
+from temolog.types import CaptionRecord, EvidencePacket, QueryResult
 
 
 def _build_evidence_prompt(query: str, event_lines: list[str], caption_lines: list[str]) -> str:
@@ -89,3 +89,71 @@ def answer_from_captions(query: str, captions: list[CaptionRecord]) -> QueryResu
     """Ask the LLM to answer *query* using only the provided *captions*."""
     caption_lines = [f"{c.time_sec}s: {c.text}" for c in captions]
     return answer_from_evidence(query, [], caption_lines, route="rag")
+
+
+def _build_packet_prompt(query: str, packets: list[EvidencePacket]) -> str:
+    """Build prompt from evidence packets."""
+    packet_blocks = []
+    for index, packet in enumerate(packets, start=1):
+        events = "\n".join(f"- {line}" for line in packet.event_lines) or "- None"
+        captions = "\n".join(f"- {line}" for line in packet.caption_lines) or "- None"
+        packet_blocks.append(
+            f"Packet {index}: {packet.start_time:.1f}-{packet.end_time:.1f}s\n"
+            f"Anchor: {packet.anchor.text}\n"
+            f"Events:\n{events}\n"
+            f"Captions:\n{captions}"
+        )
+
+    evidence = "\n\n".join(packet_blocks) or "None"
+    return (
+        f"Question: {query}\n\n"
+        f"Evidence packets:\n{evidence}\n\n"
+        "Answer only from the evidence above. "
+        "Prefer timestamps or time windows from the packets. "
+        "If the evidence is not sufficient, say 'No confident answer'. "
+        "Format: Answer: <answer>. Explanation: <one sentence why>."
+    )
+
+
+def _packet_confidence(packet: EvidencePacket) -> float:
+    if packet.event_lines and packet.caption_lines:
+        return 0.8
+    if packet.caption_lines:
+        return 0.7
+    if packet.event_lines:
+        return 0.65
+    return 0.0
+
+
+def answer_from_packets(
+    query: str,
+    packets: list[EvidencePacket],
+    *,
+    route: str,
+) -> QueryResult:
+    """Ask the LLM to answer *query* using temporal RAG evidence packets."""
+    prompt = _build_packet_prompt(query, packets)
+    raw = _call_llm(prompt)
+    evidence = [
+        f"{packet.start_time:.1f}-{packet.end_time:.1f}s | {packet.anchor.anchor_type} | {packet.anchor.text}"
+        for packet in packets
+    ]
+
+    if "no confident answer" in raw.lower():
+        return QueryResult(
+            route=route,
+            answer=None,
+            explanation="LLM could not find a confident answer in temporal RAG packets.",
+            confidence=0.0,
+            evidence=evidence,
+        )
+
+    answer = _extract_answer(raw)
+    confidence = _packet_confidence(packets[0]) if packets else 0.0
+    return QueryResult(
+        route=route,
+        answer=[answer],
+        explanation=raw,
+        confidence=confidence,
+        evidence=evidence,
+    )

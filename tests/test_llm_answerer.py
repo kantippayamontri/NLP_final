@@ -1,7 +1,7 @@
 from unittest.mock import patch
 
-from temolog.llm_answerer import _build_evidence_prompt, _extract_answer, answer_from_captions, answer_from_evidence
-from temolog.types import CaptionRecord
+from temolog.llm_answerer import _build_evidence_prompt, _build_packet_prompt, _extract_answer, answer_from_captions, answer_from_evidence, answer_from_packets
+from temolog.types import CaptionRecord, EvidencePacket, RetrievalAnchor
 
 
 def test_answer_from_captions_returns_timestamp_and_explanation():
@@ -111,3 +111,46 @@ def test_extract_answer_guards_against_newline_explanation_leakage():
     raw = "Answer: 12.5s\nExplanation: person gives bag"
     result = _extract_answer(raw)
     assert result == raw.strip()
+
+
+def _make_packet():
+    anchor = RetrievalAnchor("v1", "a1", "event", "event | 12.0-15.0s | give | object=bag", 12.0, 15.0, 0.8)
+    return EvidencePacket(
+        video_id="v1",
+        packet_id="p1",
+        anchor=anchor,
+        event_lines=["12.0-15.0s | give | subject=person | object=bag"],
+        caption_lines=["12.2s: person hands bag to woman"],
+        start_time=10.0,
+        end_time=17.0,
+        retrieval_score=0.8,
+        rerank_score=0.9,
+    )
+
+
+def test_build_packet_prompt_includes_packet_sections():
+    prompt = _build_packet_prompt("when did person give bag", [_make_packet()])
+    assert "Evidence packets" in prompt
+    assert "Anchor:" in prompt
+    assert "Events:" in prompt
+    assert "Captions:" in prompt
+    assert "12.2s: person hands bag to woman" in prompt
+
+
+def test_answer_from_packets_preserves_timestamp():
+    with patch("temolog.llm_answerer._call_llm") as mock_call:
+        mock_call.return_value = "Answer: 12.0-15.0s. Explanation: evidence shows give event."
+        result = answer_from_packets("when did person give bag", [_make_packet()], route="structured")
+
+    assert result.answer == ["12.0-15.0s"]
+    assert result.confidence == 0.8
+    assert result.route == "structured"
+
+
+def test_answer_from_packets_abstains_on_no_confident_answer():
+    with patch("temolog.llm_answerer._call_llm") as mock_call:
+        mock_call.return_value = "No confident answer"
+        result = answer_from_packets("when did person give bag", [_make_packet()], route="structured")
+
+    assert result.answer is None
+    assert result.confidence == 0.0

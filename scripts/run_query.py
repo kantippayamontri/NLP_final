@@ -11,9 +11,10 @@ from temolog.llm_answerer import answer_from_captions, answer_from_evidence
 from temolog.logic import extract_predicates
 from temolog.matcher import match_pattern
 from temolog.query import analyze_query, parse_query
-from temolog.retrieval import retrieve_captions, retrieve_events
+from temolog.retrieval import retrieve_captions
 from temolog.router import decide_route
 from temolog.symbolic_cache import get_or_build_events
+from temolog.temporal_rag import run_temporal_rag
 from temolog.types import QueryResult
 from temolog.video_io import sample_video_frames
 
@@ -117,19 +118,13 @@ def run_structured(
             gap_threshold=gap_threshold,
             min_event_duration=min_event_duration,
         )
-    ranked = retrieve_events(query, events, top_k=5)
-    if not ranked or ranked[0][2] < 0.45:
-        return QueryResult(
-            route="structured",
-            answer=None,
-            explanation="No strong structured retrieval result",
-            confidence=0.0,
-            evidence=[],
-        )
-
-    event_lines = [summary for _, summary, _ in ranked]
-    caption_lines = [f"{c.time_sec}s: {c.text}" for c in retrieve_captions(query, captions, top_k=3)]
-    return answer_from_evidence(query, event_lines, caption_lines, route="structured")
+    return run_temporal_rag(
+        video_id=video_id,
+        query=query,
+        captions=captions,
+        events=events,
+        route="structured",
+    )
 
 
 def run_rag(video_id: str, captions: list, query: str) -> QueryResult:
