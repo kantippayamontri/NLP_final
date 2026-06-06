@@ -1,4 +1,4 @@
-from temolog.normalization import normalize_object_text
+from temolog.normalization import normalize_object_phrase, normalize_object_text
 from temolog.parsing import parse_text
 from temolog.types import PredicateRecord
 
@@ -47,7 +47,7 @@ def extract_implied_predicates(
             if j > 0 and doc[j - 1].lemma_.lower() == "of":
                 continue
             phrase = _object_phrase(token)
-            obj = normalize_object_text(phrase)
+            obj = normalize_object_phrase(phrase)
             if obj is None:
                 continue
             if obj in {"hand", "hands", "head", "person", "man", "woman", "boy", "girl"}:

@@ -1,6 +1,6 @@
 from temolog.events import _normalize_subject
 from temolog.logic import LOCATION_PREDICATES, OBJECT_PREDICATES, SUPPORTED_ACTIONS, VERB_MAP, _extended_dobj_text, dep_to_logic
-from temolog.normalization import MANUAL_ALIASES, normalize_action_text, normalize_object_text
+from temolog.normalization import MANUAL_ALIASES, normalize_action_text, normalize_object_phrase, normalize_object_text
 from temolog.parsing import parse_text
 from temolog.types import QueryPattern
 
@@ -24,7 +24,7 @@ def _normalize_step(step: dict[str, object]) -> dict[str, object]:
     if "subject" in args:
         args["subject"] = _normalize_subject(args["subject"])
     if "object" in args:
-        normalized_object = normalize_object_text(str(args["object"]))
+        normalized_object = normalize_object_phrase(str(args["object"]))
         if normalized_object:
             args["object"] = normalized_object
     return {
@@ -64,11 +64,11 @@ def _extract_fallback(doc, inherited_subject: str | None = None):
         args: dict[str, str] = {"subject": subject} if subject else {}
         if predicate == "give":
             if direct_object:
-                args["object"] = normalize_object_text(direct_object) or direct_object
+                args["object"] = normalize_object_phrase(direct_object) or direct_object
             if recipient:
                 args["recipient"] = recipient
         elif predicate in OBJECT_PREDICATES and direct_object:
-            args["object"] = normalize_object_text(direct_object) or direct_object
+            args["object"] = normalize_object_phrase(direct_object) or direct_object
         elif predicate in LOCATION_PREDICATES and location:
             args["location"] = location
 

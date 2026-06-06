@@ -70,3 +70,47 @@ def test_demo_water_bottle_in_hand_matches_bottle_query():
     assert matches
     assert matches[0].matched_events[0].type == "hold"
     assert matches[0].matched_events[0].args["object"] == "bottle"
+
+
+def test_demo_small_orange_cup_in_hand_matches_hold_cup():
+    caption = "A boy has a small orange cup in his hand."
+    predicates = extract_predicates(
+        caption, frame_index=10, time_sec=28.6, method="dep",
+    )
+    events = merge_predicates_to_events(predicates, gap_threshold=0.2)
+
+    pattern, _ = parse_query("when hold cup")
+    matches = match_pattern("demo", events, pattern)
+
+    assert matches
+    assert matches[0].matched_events[0].type == "hold"
+    assert matches[0].matched_events[0].args["object"] == "cup"
+
+
+def test_demo_black_remote_control_in_hand_matches_remote():
+    caption = "A man has a black remote control in his hand."
+    predicates = extract_predicates(
+        caption, frame_index=11, time_sec=31.0, method="dep",
+    )
+    events = merge_predicates_to_events(predicates, gap_threshold=0.2)
+
+    pattern, _ = parse_query("when hold remote control")
+    matches = match_pattern("demo", events, pattern)
+
+    assert matches
+    assert matches[0].matched_events[0].args["object"] == "remote"
+
+
+def test_demo_small_orange_cup_verbose_query_still_matches():
+    """Query with adjectives should still match normalized event."""
+    caption = "A boy has a small orange cup in his hand."
+    predicates = extract_predicates(
+        caption, frame_index=10, time_sec=28.6, method="dep",
+    )
+    events = merge_predicates_to_events(predicates, gap_threshold=0.2)
+
+    pattern, _ = parse_query("when hold small orange cup")
+    matches = match_pattern("demo", events, pattern)
+
+    assert matches
+    assert matches[0].matched_events[0].args["object"] == "cup"

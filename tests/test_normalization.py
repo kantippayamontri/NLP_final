@@ -123,3 +123,26 @@ def test_normalize_object_text_preserves_unknown_objects():
 def test_normalize_object_text_handles_empty_values():
     assert normalize_object_text(None) is None
     assert normalize_object_text("") is None
+
+
+from temolog.normalization import normalize_object_phrase
+
+
+def test_normalize_object_phrase_strips_adjectives_to_canonical_head():
+    assert normalize_object_phrase("small orange cup") == "cup"
+
+
+def test_normalize_object_phrase_preserves_compound_aliases():
+    assert normalize_object_phrase("black remote control") == "remote"
+    assert normalize_object_phrase("blue water bottle") == "bottle"
+    assert normalize_object_phrase("vacuum cleaner") == "vacuum"
+    assert normalize_object_phrase("coffee cup") == "cup"
+
+
+def test_normalize_object_phrase_preserves_unknown_phrase():
+    assert normalize_object_phrase("wooden kitchen thing") == "wooden kitchen thing"
+
+
+def test_normalize_object_phrase_handles_empty_values():
+    assert normalize_object_phrase(None) is None
+    assert normalize_object_phrase("") is None

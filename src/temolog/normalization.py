@@ -32,6 +32,57 @@ def normalize_object_text(text: str | None) -> str | None:
     return OBJECT_ALIASES.get(lowered, lowered)
 
 
+CANONICAL_OBJECTS = {
+    "bag",
+    "bed",
+    "book",
+    "bottle",
+    "cabinet",
+    "chair",
+    "couch",
+    "cup",
+    "door",
+    "fridge",
+    "phone",
+    "remote",
+    "sink",
+    "table",
+    "vacuum",
+}
+
+
+def normalize_object_phrase(text: str | None) -> str | None:
+    """Normalize multi-word object phrases by trying suffix candidates.
+
+    Strips leading adjectives/descriptors while preserving compound aliases
+    like 'remote control' -> 'remote'. Falls back to canonical object names.
+
+    Examples:
+        small orange cup -> cup
+        black remote control -> remote
+        blue water bottle -> bottle
+        vacuum cleaner -> vacuum
+        coffee cup -> cup
+    """
+    if text is None:
+        return None
+
+    lowered = text.strip().lower()
+    if not lowered:
+        return None
+
+    words = lowered.split()
+    for index in range(len(words)):
+        candidate = " ".join(words[index:])
+        normalized = normalize_object_text(candidate)
+        if normalized is None:
+            continue
+        if normalized != candidate or normalized in CANONICAL_OBJECTS:
+            return normalized
+
+    return lowered
+
+
 CANONICAL_PREDICATES = {
     "walk": "a person walking running jogging striding moving through a room doorway or hallway",
     "hold": "a person holding grasping gripping carrying clutching or having an object in their hands bag towel book phone",

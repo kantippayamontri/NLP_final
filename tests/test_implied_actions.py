@@ -129,6 +129,40 @@ def test_implied_hold_llm_fallback_disabled_by_default(monkeypatch):
     assert records == []
 
 
+def test_implied_hold_normalizes_small_orange_cup_to_cup():
+    records = extract_implied_predicates(
+        "A boy has a small orange cup in his hand.",
+        frame_index=0,
+        time_sec=1.0,
+    )
+
+    assert len(records) == 1
+    assert records[0].predicate == "hold"
+    assert records[0].args["object"] == "cup"
+
+
+def test_implied_hold_normalizes_black_remote_control_to_remote():
+    records = extract_implied_predicates(
+        "A man has a black remote control in his hand.",
+        frame_index=0,
+        time_sec=1.0,
+    )
+
+    assert len(records) == 1
+    assert records[0].args["object"] == "remote"
+
+
+def test_implied_hold_normalizes_blue_water_bottle_to_bottle():
+    records = extract_implied_predicates(
+        "A woman has a blue water bottle in her hand.",
+        frame_index=0,
+        time_sec=1.0,
+    )
+
+    assert len(records) == 1
+    assert records[0].args["object"] == "bottle"
+
+
 def test_implied_hold_llm_fallback_when_enabled(monkeypatch):
     monkeypatch.setattr(
         "temolog.implied_actions._extract_object_with_small_llm",
