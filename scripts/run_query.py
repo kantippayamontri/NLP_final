@@ -7,7 +7,7 @@ from pathlib import Path
 
 from temolog.captioning import load_cached_captions
 from temolog.events import filter_short_events, merge_predicates_to_events
-from temolog.llm_answerer import answer_from_captions, answer_from_evidence
+from temolog.llm_answerer import answer_from_captions
 from temolog.logic import extract_predicates
 from temolog.matcher import match_pattern
 from temolog.query import analyze_query, parse_query

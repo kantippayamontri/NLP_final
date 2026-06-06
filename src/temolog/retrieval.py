@@ -103,6 +103,8 @@ def build_window_anchors(
     stride_seconds: float = 4.0,
 ) -> list[RetrievalAnchor]:
     """Create rolling time-window anchors that group captions within each window."""
+    if window_seconds <= 0 or stride_seconds <= 0:
+        raise ValueError("window_seconds and stride_seconds must be positive")
     if not captions:
         return []
 

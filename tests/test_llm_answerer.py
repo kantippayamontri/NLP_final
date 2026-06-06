@@ -154,3 +154,13 @@ def test_answer_from_packets_abstains_on_no_confident_answer():
 
     assert result.answer is None
     assert result.confidence == 0.0
+
+
+def test_answer_from_packets_abstains_without_packets():
+    with patch("temolog.llm_answerer._call_llm") as mock_call:
+        result = answer_from_packets("when did person give bag", [], route="structured")
+
+    mock_call.assert_not_called()
+    assert result.answer is None
+    assert result.confidence == 0.0
+    assert result.evidence == []

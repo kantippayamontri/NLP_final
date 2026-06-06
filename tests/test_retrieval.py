@@ -1,3 +1,5 @@
+import pytest
+
 from temolog.retrieval import retrieve_captions, retrieve_events, summarize_event
 from temolog.retrieval import build_caption_anchors, build_event_anchors, build_window_anchors, retrieve_anchors
 from temolog.types import CaptionRecord, EventSpan, RetrievalAnchor
@@ -74,6 +76,14 @@ def test_build_window_anchors_groups_captions_by_time():
     anchors = build_window_anchors("v1", captions, window_seconds=5.0, stride_seconds=5.0)
     assert any(a.anchor_type == "window" for a in anchors)
     assert any("person enters" in a.text and "person holds bag" in a.text for a in anchors)
+
+
+def test_build_window_anchors_rejects_non_positive_window_params():
+    captions = [CaptionRecord("v1", 0, 1.0, "person enters")]
+    with pytest.raises(ValueError):
+        build_window_anchors("v1", captions, window_seconds=0.0)
+    with pytest.raises(ValueError):
+        build_window_anchors("v1", captions, stride_seconds=0.0)
 
 
 def test_retrieve_anchors_returns_scored_sorted_anchors():

@@ -132,6 +132,15 @@ def answer_from_packets(
     route: str,
 ) -> QueryResult:
     """Ask the LLM to answer *query* using temporal RAG evidence packets."""
+    if not packets:
+        return QueryResult(
+            route=route,
+            answer=None,
+            explanation="No temporal RAG evidence packets were provided.",
+            confidence=0.0,
+            evidence=[],
+        )
+
     prompt = _build_packet_prompt(query, packets)
     raw = _call_llm(prompt)
     evidence = [
