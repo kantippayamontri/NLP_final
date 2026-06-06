@@ -1,6 +1,8 @@
+import sys
+import types
 from unittest.mock import patch
 
-from temolog.llm_answerer import _build_evidence_prompt, _build_packet_prompt, _extract_answer, answer_from_captions, answer_from_evidence, answer_from_packets
+from temolog.llm_answerer import _build_evidence_prompt, _build_packet_prompt, _call_llm, _extract_answer, answer_from_captions, answer_from_evidence, answer_from_packets
 from temolog.types import CaptionRecord, EvidencePacket, RetrievalAnchor
 
 
@@ -45,6 +47,78 @@ def test_answer_from_evidence_abstains_when_llm_abstains():
     assert result.answer is None
     assert result.confidence == 0.0
     assert result.route == "structured"
+
+
+def test_answer_from_evidence_includes_llm_fallback_reason():
+    with patch("temolog.llm_answerer._call_llm") as mock_call:
+        mock_call.return_value = "No confident answer: OPENAI_API_KEY is not set"
+        result = answer_from_evidence("when did person give bag", [], ["12.0s: person gives bag"], route="rag")
+
+    assert result.answer is None
+    assert "OPENAI_API_KEY" in result.explanation
+
+
+def test_call_llm_reports_missing_api_key(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    result = _call_llm("Question: test")
+
+    assert result == "No confident answer: OPENAI_API_KEY is not set"
+
+
+def test_call_llm_uses_openai_compatible_env(monkeypatch):
+    calls = {}
+
+    class FakeClient:
+        def __init__(self, *, api_key, base_url=None):
+            calls["api_key"] = api_key
+            calls["base_url"] = base_url
+            self.chat = types.SimpleNamespace(
+                completions=types.SimpleNamespace(create=self._create)
+            )
+
+        def _create(self, *, model, messages, temperature):
+            calls["model"] = model
+            calls["messages"] = messages
+            calls["temperature"] = temperature
+            message = types.SimpleNamespace(content="Answer: 12.0s. Explanation: evidence")
+            return types.SimpleNamespace(choices=[types.SimpleNamespace(message=message)])
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://example.test/v1")
+    monkeypatch.setenv("OPENAI_MODEL", "open-compatible-model")
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=FakeClient))
+
+    result = _call_llm("Question: test")
+
+    assert result == "Answer: 12.0s. Explanation: evidence"
+    assert calls == {
+        "api_key": "test-key",
+        "base_url": "https://example.test/v1",
+        "model": "open-compatible-model",
+        "messages": [{"role": "user", "content": "Question: test"}],
+        "temperature": 0.0,
+    }
+
+
+def test_call_llm_reports_api_error(monkeypatch):
+    class FakeClient:
+        def __init__(self, *, api_key, base_url=None):
+            self.chat = types.SimpleNamespace(
+                completions=types.SimpleNamespace(create=self._create)
+            )
+
+        def _create(self, **kwargs):
+            raise RuntimeError("boom")
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=FakeClient))
+
+    result = _call_llm("Question: test")
+
+    assert result == "No confident answer: LLM API error (RuntimeError)"
 
 
 def test_extract_answer_preserves_decimal_timestamps():

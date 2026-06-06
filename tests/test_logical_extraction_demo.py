@@ -1,0 +1,42 @@
+from temolog.events import merge_predicates_to_events
+from temolog.logic import extract_predicates
+from temolog.matcher import match_pattern
+from temolog.query import parse_query
+
+
+def test_demo_caption_cup_in_hand_matches_hold_cup_query():
+    caption = (
+        "The image shows a young boy sitting at a wooden table "
+        "with a cup of coffee in his hand."
+    )
+    predicates = extract_predicates(
+        caption, frame_index=140, time_sec=28.6, method="srl"
+    )
+    events = merge_predicates_to_events(predicates, gap_threshold=0.2)
+
+    pattern, meta = parse_query("when hold cup")
+    assert meta["used_fallback"] is True
+    assert pattern.steps[0]["predicate"] == "hold"
+    assert pattern.steps[0]["args"]["object"] == "cup"
+
+    matches = match_pattern("0A8CF", events, pattern)
+    assert matches
+    assert matches[0].start_time == 28.6
+    assert any(ev.type == "hold" for ev in matches[0].matched_events)
+
+
+def test_demo_caption_cup_in_hand_matches_hold_mug_query():
+    caption = (
+        "A woman has a mug in her hand."
+    )
+    predicates = extract_predicates(
+        caption, frame_index=0, time_sec=1.0, method="dep"
+    )
+    events = merge_predicates_to_events(predicates, gap_threshold=0.2)
+
+    pattern, meta = parse_query("hold mug")
+    matches = match_pattern("test", events, pattern)
+
+    assert matches
+    assert any(ev.type == "hold" and ev.args.get("object") == "cup"
+               for ev in matches[0].matched_events)

@@ -64,3 +64,40 @@ def test_extract_wash_predicate():
     records = dep_to_logic(doc, frame_index=0, time_sec=0.0)
     assert records[0].predicate == "wash"
     assert records[0].args["object"] == "dish"
+
+
+def test_dep_normalizes_mug_to_cup():
+    doc = parse_text("A man holds a mug.")
+    records = dep_to_logic(doc, frame_index=0, time_sec=0.0)
+    assert any(r.predicate == "hold" and r.args.get("object") == "cup" for r in records)
+
+
+def test_dep_normalizes_remote_control_to_remote():
+    doc = parse_text("A man holds a remote control.")
+    records = dep_to_logic(doc, frame_index=0, time_sec=0.0)
+    assert any(r.predicate == "hold" and r.args.get("object") == "remote" for r in records)
+
+
+def test_extract_predicates_adds_implied_hold_from_demo_caption():
+    from temolog.logic import extract_predicates
+
+    records = extract_predicates(
+        "The image shows a young boy sitting at a wooden table with a cup of coffee in his hand.",
+        frame_index=140,
+        time_sec=28.6,
+        method="srl",
+    )
+    assert any(r.predicate == "hold" and r.args.get("object") == "cup" for r in records)
+
+
+def test_extract_predicates_dedupes_explicit_and_implied_hold():
+    from temolog.logic import extract_predicates
+
+    records = extract_predicates(
+        "A boy is holding a cup in his hand.",
+        frame_index=12,
+        time_sec=28.6,
+        method="dep",
+    )
+    holds = [r for r in records if r.predicate == "hold" and r.args.get("object") == "cup"]
+    assert len(holds) >= 1

@@ -97,3 +97,29 @@ def test_normalize_action_text_supports_new_canonical_verbs(surface, expected):
     result = normalize_action_text(surface)
     assert result["predicate"] == expected
     assert result["source"] == "manual"
+
+
+from temolog.normalization import normalize_object_text
+
+
+def test_normalize_object_text_aliases_demo_objects():
+    assert normalize_object_text("mug") == "cup"
+    assert normalize_object_text("coffee cup") == "cup"
+    assert normalize_object_text("remote control") == "remote"
+    assert normalize_object_text("vacuum cleaner") == "vacuum"
+    assert normalize_object_text("refrigerator") == "fridge"
+    assert normalize_object_text("sofa") == "couch"
+    assert normalize_object_text("backpack") == "bag"
+    assert normalize_object_text("cellphone") == "phone"
+    assert normalize_object_text("cell phone") == "phone"
+
+
+def test_normalize_object_text_preserves_unknown_objects():
+    assert normalize_object_text("door") == "door"
+    assert normalize_object_text("sink") == "sink"
+    assert normalize_object_text("window") == "window"
+
+
+def test_normalize_object_text_handles_empty_values():
+    assert normalize_object_text(None) is None
+    assert normalize_object_text("") is None

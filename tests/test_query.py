@@ -74,3 +74,22 @@ def test_analyze_query_detects_fallback_usage():
     assert pattern.operator == "THEN"
     assert pattern.steps[0]["predicate"] == "give"
     assert pattern.steps[1]["predicate"] == "leave"
+
+
+def test_parse_query_normalizes_mug_to_cup():
+    pattern, _ = parse_query("when did the person hold a mug")
+    assert pattern.steps[0]["predicate"] == "hold"
+    assert pattern.steps[0]["args"]["object"] == "cup"
+
+
+def test_parse_query_normalizes_remote_control_to_remote():
+    pattern, _ = parse_query("when did the person hold a remote control")
+    assert pattern.steps[0]["predicate"] == "hold"
+    assert pattern.steps[0]["args"]["object"] == "remote"
+
+
+def test_parse_query_keyword_fallback_handles_open_door():
+    pattern, meta = parse_query("open door")
+    assert pattern.steps[0]["predicate"] == "open"
+    assert pattern.steps[0]["args"]["object"] == "door"
+    assert meta["used_fallback"] is True

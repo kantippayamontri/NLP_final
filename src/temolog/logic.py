@@ -1,4 +1,4 @@
-from temolog.normalization import MANUAL_ALIASES, normalize_action_text
+from temolog.normalization import MANUAL_ALIASES, normalize_action_text, normalize_object_text
 from temolog.types import PredicateRecord
 
 # Map of surface lemma → canonical predicate name used throughout the system.
@@ -37,6 +37,14 @@ LOCATION_PREDICATES = {"enter", "leave", "walk"}
 SUPPORTED_ACTIONS = set(VERB_MAP) | set(MANUAL_ALIASES)
 
 
+def _extended_dobj_text(dobj) -> str:
+    mods = [t for t in dobj.lefts if t.dep_ in {"amod", "compound"}]
+    if not mods:
+        return dobj.lemma_.lower()
+    mods.sort(key=lambda t: t.i)
+    return " ".join(t.lemma_.lower() for t in mods + [dobj])
+
+
 def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord]:
     records: list[PredicateRecord] = []
     for token in doc:
@@ -59,7 +67,7 @@ def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord
             if child.dep_ in {"nsubj", "nsubjpass"}:
                 subject = child.lemma_.lower()
             elif child.dep_ in {"dobj", "obj"}:
-                direct_object = child.lemma_.lower()
+                direct_object = _extended_dobj_text(child)
             elif child.dep_ == "prep":
                 prep = child.lemma_.lower()
                 pobj = next((grand.lemma_.lower() for grand in child.children if grand.dep_ == "pobj"), None)
@@ -79,11 +87,11 @@ def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord
         args = {"subject": subject} if subject else {}
         if predicate == "give":
             if direct_object:
-                args["object"] = direct_object
+                args["object"] = normalize_object_text(direct_object) or direct_object
             if recipient:
                 args["recipient"] = recipient
         elif predicate in OBJECT_PREDICATES and direct_object:
-            args["object"] = direct_object
+            args["object"] = normalize_object_text(direct_object) or direct_object
         elif predicate in LOCATION_PREDICATES and location:
             args["location"] = location
 
@@ -118,12 +126,29 @@ def extract_predicates(
     Returns:
         list of PredicateRecord
     """
+    from temolog.parsing import parse_text
+
     if method == "dep":
-        from temolog.parsing import parse_text
         doc = parse_text(text)
-        return dep_to_logic(doc, frame_index=frame_index, time_sec=time_sec)
+        records = dep_to_logic(doc, frame_index=frame_index, time_sec=time_sec)
     elif method == "srl":
         from temolog.srl import srl_to_logic
-        return srl_to_logic(text, frame_index=frame_index, time_sec=time_sec)
+        records = srl_to_logic(text, frame_index=frame_index, time_sec=time_sec)
     else:
         raise ValueError(f"Unknown method '{method}'. Use 'dep' or 'srl'.")
+
+    from temolog.implied_actions import extract_implied_predicates
+    implied = extract_implied_predicates(text, frame_index, time_sec)
+    return _dedupe_predicates(records + implied)
+
+
+def _dedupe_predicates(records: list[PredicateRecord]) -> list[PredicateRecord]:
+    seen = set()
+    deduped: list[PredicateRecord] = []
+    for record in records:
+        key = (record.predicate, tuple(sorted(record.args.items())), record.frame_index, record.time_sec)
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(record)
+    return deduped

@@ -27,17 +27,27 @@ def _build_evidence_prompt(query: str, event_lines: list[str], caption_lines: li
 
 def _call_llm(prompt: str) -> str:
     """Call an LLM API.  Returns the raw text response or a safe fallback."""
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if not api_key:
+        return "No confident answer: OPENAI_API_KEY is not set"
+
+    base_url = os.environ.get("OPENAI_BASE_URL")
+    model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
+
     try:
         import openai
-        client = openai.OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+        client_kwargs = {"api_key": api_key}
+        if base_url:
+            client_kwargs["base_url"] = base_url
+        client = openai.OpenAI(**client_kwargs)
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model=model,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.0,
         )
         return response.choices[0].message.content or "No confident answer"
-    except Exception:
-        return "No confident answer"
+    except Exception as exc:
+        return f"No confident answer: LLM API error ({type(exc).__name__})"
 
 
 def _extract_answer(raw: str) -> str:
@@ -69,7 +79,7 @@ def answer_from_evidence(
         return QueryResult(
             route=route,
             answer=None,
-            explanation="LLM could not find a confident answer in the evidence.",
+            explanation=raw,
             confidence=0.0,
             evidence=evidence,
         )
@@ -152,7 +162,7 @@ def answer_from_packets(
         return QueryResult(
             route=route,
             answer=None,
-            explanation="LLM could not find a confident answer in temporal RAG packets.",
+            explanation=raw,
             confidence=0.0,
             evidence=evidence,
         )

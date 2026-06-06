@@ -69,3 +69,8 @@ def test_srl_write_predicate():
 def test_srl_wash_predicate():
     records = srl_to_logic("A man washes dishes.", frame_index=0, time_sec=0.0)
     assert any(r.predicate == "wash" for r in records)
+
+
+def test_srl_normalizes_mug_to_cup():
+    records = srl_to_logic("A man is holding a mug.", frame_index=0, time_sec=0.0)
+    assert any(r.predicate == "hold" and r.args.get("object") == "cup" for r in records)

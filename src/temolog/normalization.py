@@ -1,6 +1,37 @@
 from sentence_transformers import SentenceTransformer
 from sentence_transformers.util import cos_sim
 
+OBJECT_ALIASES = {
+    "cups": "cup",
+    "mug": "cup",
+    "coffee cup": "cup",
+    "water bottle": "bottle",
+    "bottles": "bottle",
+    "bags": "bag",
+    "backpack": "bag",
+    "purse": "bag",
+    "cell phone": "phone",
+    "cellphone": "phone",
+    "remote control": "remote",
+    "vacuum cleaner": "vacuum",
+    "cabinets": "cabinet",
+    "refrigerator": "fridge",
+    "sofa": "couch",
+    "leather couch": "couch",
+    "chairs": "chair",
+    "beds": "bed",
+}
+
+
+def normalize_object_text(text: str | None) -> str | None:
+    if text is None:
+        return None
+    lowered = text.strip().lower()
+    if not lowered:
+        return None
+    return OBJECT_ALIASES.get(lowered, lowered)
+
+
 CANONICAL_PREDICATES = {
     "walk": "a person walking running jogging striding moving through a room doorway or hallway",
     "hold": "a person holding grasping gripping carrying clutching or having an object in their hands bag towel book phone",
