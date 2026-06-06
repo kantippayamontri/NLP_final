@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 # ---------------------------------------------------------------------------
@@ -160,3 +160,28 @@ class QueryResult:
     explanation: str
     confidence: float
     evidence: list[str]
+
+
+@dataclass(slots=True)
+class RetrievalAnchor:
+    video_id: str
+    anchor_id: str
+    anchor_type: str  # "caption" | "event" | "window"
+    text: str
+    start_time: float
+    end_time: float
+    score: float = 0.0
+    metadata: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
+class EvidencePacket:
+    video_id: str
+    packet_id: str
+    anchor: RetrievalAnchor
+    event_lines: list[str]
+    caption_lines: list[str]
+    start_time: float
+    end_time: float
+    retrieval_score: float
+    rerank_score: float = 0.0
