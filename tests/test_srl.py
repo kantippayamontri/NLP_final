@@ -74,3 +74,16 @@ def test_srl_wash_predicate():
 def test_srl_normalizes_mug_to_cup():
     records = srl_to_logic("A man is holding a mug.", frame_index=0, time_sec=0.0)
     assert any(r.predicate == "hold" and r.args.get("object") == "cup" for r in records)
+
+
+def test_srl_normalizes_small_orange_cup_to_cup():
+    records = srl_to_logic(
+        "A man holds a small orange cup.",
+        frame_index=0,
+        time_sec=1.0,
+    )
+
+    assert any(
+        r.predicate == "hold" and r.args.get("object") == "cup"
+        for r in records
+    )

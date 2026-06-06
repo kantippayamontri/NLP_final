@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from temolog.logic import LOCATION_PREDICATES, OBJECT_PREDICATES
-from temolog.normalization import normalize_action_text, normalize_object_text
+from temolog.normalization import normalize_action_text, normalize_object_phrase
 from temolog.parsing import parse_text
 from temolog.types import PredicateRecord
 
@@ -80,11 +80,11 @@ def srl_to_logic(text: str, frame_index: int, time_sec: float) -> list[Predicate
         args: dict[str, str] = {"subject": subject}
         if predicate == "give":
             if obj:
-                args["object"] = normalize_object_text(obj) or obj
+                args["object"] = normalize_object_phrase(obj) or obj
             if recipient:
                 args["recipient"] = recipient
         elif predicate in OBJECT_PREDICATES and obj:
-            args["object"] = normalize_object_text(obj) or obj
+            args["object"] = normalize_object_phrase(obj) or obj
         elif predicate in LOCATION_PREDICATES and location:
             args["location"] = location
 

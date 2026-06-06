@@ -1,4 +1,4 @@
-from temolog.normalization import normalize_object_phrase, normalize_object_text
+from temolog.normalization import normalize_object_phrase
 from temolog.parsing import parse_text
 from temolog.types import PredicateRecord
 
@@ -69,7 +69,7 @@ def extract_implied_predicates(
     if use_llm_fallback and "hand" in lowered:
         fb_obj_text = _extract_object_with_small_llm(lowered)
         if fb_obj_text is not None:
-            obj = normalize_object_text(fb_obj_text)
+            obj = normalize_object_phrase(fb_obj_text)
             if obj and obj not in {"hand", "hands", "head", "person", "man", "woman", "boy", "girl"} and len(obj) > 2:
                 return [
                     PredicateRecord(

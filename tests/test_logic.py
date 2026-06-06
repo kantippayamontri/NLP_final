@@ -122,3 +122,51 @@ def test_extract_predicates_does_not_use_llm_fallback_by_default(monkeypatch):
     )
 
     assert any(r.predicate == "hold" and r.args.get("object") == "cup" for r in records)
+
+
+def test_extract_predicates_dep_normalizes_small_orange_cup_to_cup():
+    from temolog.logic import extract_predicates
+
+    records = extract_predicates(
+        "A man holds a small orange cup.",
+        frame_index=0,
+        time_sec=1.0,
+        method="dep",
+    )
+
+    assert any(
+        r.predicate == "hold" and r.args.get("object") == "cup"
+        for r in records
+    )
+
+
+def test_extract_predicates_dep_normalizes_black_remote_control_to_remote():
+    from temolog.logic import extract_predicates
+
+    records = extract_predicates(
+        "A man holds a black remote control.",
+        frame_index=0,
+        time_sec=1.0,
+        method="dep",
+    )
+
+    assert any(
+        r.predicate == "hold" and r.args.get("object") == "remote"
+        for r in records
+    )
+
+
+def test_extract_predicates_dep_normalizes_blue_water_bottle_to_bottle():
+    from temolog.logic import extract_predicates
+
+    records = extract_predicates(
+        "A woman carries a blue water bottle.",
+        frame_index=0,
+        time_sec=1.0,
+        method="dep",
+    )
+
+    assert any(
+        r.predicate == "carry" and r.args.get("object") == "bottle"
+        for r in records
+    )

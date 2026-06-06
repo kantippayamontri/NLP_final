@@ -180,3 +180,21 @@ def test_implied_hold_llm_fallback_when_enabled(monkeypatch):
     assert records[0].predicate == "hold"
     assert records[0].args == {"subject": "person", "object": "remote"}
     assert records[0].normalization_source == "llm_fallback"
+
+
+def test_implied_hold_llm_fallback_normalizes_object_phrase(monkeypatch):
+    monkeypatch.setattr(
+        "temolog.implied_actions._extract_object_with_small_llm",
+        lambda text: "small orange cup",
+    )
+
+    records = extract_implied_predicates(
+        "A man has something in his hand.",
+        frame_index=0,
+        time_sec=1.0,
+        use_llm_fallback=True,
+    )
+
+    assert len(records) == 1
+    assert records[0].args["object"] == "cup"
+    assert records[0].normalization_source == "llm_fallback"

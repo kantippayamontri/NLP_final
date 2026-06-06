@@ -1,4 +1,4 @@
-from temolog.normalization import MANUAL_ALIASES, normalize_action_text, normalize_object_text
+from temolog.normalization import MANUAL_ALIASES, normalize_action_text, normalize_object_phrase
 from temolog.types import PredicateRecord
 
 # Map of surface lemma → canonical predicate name used throughout the system.
@@ -87,11 +87,11 @@ def dep_to_logic(doc, frame_index: int, time_sec: float) -> list[PredicateRecord
         args = {"subject": subject} if subject else {}
         if predicate == "give":
             if direct_object:
-                args["object"] = normalize_object_text(direct_object) or direct_object
+                args["object"] = normalize_object_phrase(direct_object) or direct_object
             if recipient:
                 args["recipient"] = recipient
         elif predicate in OBJECT_PREDICATES and direct_object:
-            args["object"] = normalize_object_text(direct_object) or direct_object
+            args["object"] = normalize_object_phrase(direct_object) or direct_object
         elif predicate in LOCATION_PREDICATES and location:
             args["location"] = location
 
