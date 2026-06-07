@@ -189,20 +189,20 @@ def run_auto_route(
         gap_threshold=gap_threshold,
         min_event_duration=min_event_duration,
     )
+    if events is None:
+        events = _get_events(
+            video_id,
+            captions,
+            model=model,
+            method=method,
+            gap_threshold=gap_threshold,
+            min_event_duration=min_event_duration,
+        )
+
     if structured.answer and structured.confidence >= vision_confidence_threshold:
         return structured
 
     if use_vision_fallback and video_path is not None:
-        if events is None:
-            events = _get_events(
-                video_id,
-                captions,
-                model=model,
-                method=method,
-                gap_threshold=gap_threshold,
-                min_event_duration=min_event_duration,
-            )
-
         packets = retrieve_temporal_packets(video_id, query, captions, events)
         vision = run_vision_fallback(
             video_id,
