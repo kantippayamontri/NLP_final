@@ -55,22 +55,11 @@ def _parse_answer(raw: str) -> str | None:
     return answer
 
 
-def answer_from_vlm(
-    query: str,
-    packet: EvidencePacket,
-    frame_paths: list[Path],
-    *,
-    confidence_threshold: float = VISION_CONFIDENCE_THRESHOLD,
-) -> QueryResult:
+def _call_vlm(messages: list[dict]) -> str:
+    """Call the OpenRouter VLM.  Returns the raw text response or a safe fallback."""
     api_key = os.environ.get("OPENROUTER_API_KEY")
     if not api_key:
-        return QueryResult(
-            route=VISION_FALLBACK_ROUTE,
-            answer=None,
-            explanation="No confident answer: OPENROUTER_API_KEY is not set",
-            confidence=0.0,
-            evidence=[],
-        )
+        return "No confident answer: OPENROUTER_API_KEY is not set"
 
     try:
         import openai
@@ -87,13 +76,23 @@ def answer_from_vlm(
 
         response = client.chat.completions.create(
             model=os.environ.get("OPENROUTER_MODEL", VISION_MODEL),
-            messages=_build_messages(query, packet, frame_paths),
+            messages=messages,
             temperature=0.0,
             extra_headers=extra_headers or None,
         )
-        raw = response.choices[0].message.content or "No confident answer"
+        return response.choices[0].message.content or "No confident answer"
     except Exception as exc:
-        raw = f"No confident answer: VLM API error ({type(exc).__name__})"
+        return f"No confident answer: VLM API error ({type(exc).__name__})"
+
+
+def answer_from_vlm(
+    query: str,
+    packet: EvidencePacket,
+    frame_paths: list[Path],
+    *,
+    confidence_threshold: float = VISION_CONFIDENCE_THRESHOLD,
+) -> QueryResult:
+    raw = _call_vlm(_build_messages(query, packet, frame_paths))
 
     confidence = _parse_confidence(raw)
     answer = _parse_answer(raw)

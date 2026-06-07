@@ -6,6 +6,7 @@ from temolog.vision_fallback import (
     _build_messages,
     _parse_confidence,
     _parse_answer,
+    _call_vlm,
     answer_from_vlm,
     run_vision_fallback,
     VISION_FALLBACK_ROUTE,
@@ -67,17 +68,47 @@ def test_parse_answer_extracts_answer():
     assert _parse_answer("no match") is None
 
 
-def test_answer_from_vlm_no_api_key():
-    """Without OPENROUTER_API_KEY, should return no confidence answer gracefully."""
+def test_answer_from_vlm_no_api_key(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     result = answer_from_vlm("person hold bag", _make_packet(), [], confidence_threshold=0.45)
     assert result.route == VISION_FALLBACK_ROUTE
     assert result.answer is None
     assert result.confidence == 0.0
 
 
-def test_answer_from_vlm_below_threshold():
-    """When VLM confidence is below threshold, answer should be None."""
-    assert _parse_confidence("Confidence: 0.3") == 0.3
+def test_answer_from_vlm_above_threshold(monkeypatch):
+    monkeypatch.setattr(
+        "temolog.vision_fallback._call_vlm",
+        lambda messages: "Answer: person holds a bag at 12.0-15.0s\nConfidence: 0.85\nExplanation: clearly visible",
+    )
+
+    result = answer_from_vlm("person hold bag", _make_packet(), [], confidence_threshold=0.45)
+    assert result.route == VISION_FALLBACK_ROUTE
+    assert result.answer == ["person holds a bag at 12.0-15.0s"]
+    assert result.confidence >= 0.8
+
+
+def test_answer_from_vlm_below_threshold(monkeypatch):
+    monkeypatch.setattr(
+        "temolog.vision_fallback._call_vlm",
+        lambda messages: "Answer: someone holds a bag\nConfidence: 0.3\nExplanation: barely visible",
+    )
+
+    result = answer_from_vlm("person hold bag", _make_packet(), [], confidence_threshold=0.45)
+    assert result.route == VISION_FALLBACK_ROUTE
+    assert result.answer is None
+    assert 0.0 <= result.confidence <= 0.3
+
+
+def test_answer_from_vlm_no_confident_answer_text(monkeypatch):
+    monkeypatch.setattr(
+        "temolog.vision_fallback._call_vlm",
+        lambda messages: "Answer: No confident answer\nConfidence: 0.1\nExplanation: frames too blurry",
+    )
+
+    result = answer_from_vlm("person hold bag", _make_packet(), [], confidence_threshold=0.45)
+    assert result.route == VISION_FALLBACK_ROUTE
+    assert result.answer is None
 
 
 def test_run_vision_fallback_empty_packets():
