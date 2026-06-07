@@ -43,3 +43,40 @@ def test_run_temporal_rag_abstains_when_no_packet_strong_enough(monkeypatch):
     result = run_temporal_rag("v1", "some query", [], [], route="structured")
     assert result.answer is None
     assert result.confidence == 0.0
+
+
+def test_run_temporal_rag_uses_retrieve_temporal_packets(monkeypatch):
+    from temolog.temporal_rag import retrieve_temporal_packets, answer_from_packets, run_temporal_rag
+    from temolog.types import QueryResult, EvidencePacket, RetrievalAnchor
+
+    anchor = RetrievalAnchor("v1", "a1", "caption", "caption | 12.0s | person holds bag", 12.0, 12.0, 0.9)
+    packet = EvidencePacket(
+        video_id="v1",
+        packet_id="p1",
+        anchor=anchor,
+        event_lines=[],
+        caption_lines=["12.0s: person holds bag"],
+        start_time=7.0,
+        end_time=17.0,
+        retrieval_score=0.9,
+        rerank_score=0.8,
+    )
+
+    calls = {"retrieve": 0, "answer": 0}
+
+    def fake_retrieve(*args, **kwargs):
+        calls["retrieve"] += 1
+        return [packet]
+
+    def fake_answer(query, packets, *, route):
+        calls["answer"] += 1
+        return QueryResult(route, ["12.0s"], "ok", 0.7, [])
+
+    monkeypatch.setattr("temolog.temporal_rag.retrieve_temporal_packets", fake_retrieve)
+    monkeypatch.setattr("temolog.temporal_rag.answer_from_packets", fake_answer)
+
+    result = run_temporal_rag("v1", "person hold bag", [], [], route="structured")
+
+    assert result.route == "structured"
+    assert result.answer == ["12.0s"]
+    assert calls == {"retrieve": 1, "answer": 1}

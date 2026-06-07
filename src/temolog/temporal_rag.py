@@ -144,6 +144,21 @@ def rerank_packets(
     return ranked_packets
 
 
+def retrieve_temporal_packets(
+    video_id: str,
+    query: str,
+    captions: list[CaptionRecord],
+    events: list[EventSpan],
+    *,
+    anchor_top_k: int = ANCHOR_TOP_K,
+    packet_top_k: int = PACKET_TOP_K,
+) -> list[EvidencePacket]:
+    anchors = build_retrieval_anchors(video_id, captions, events)
+    top_anchors = retrieve_anchors(query, anchors, top_k=anchor_top_k)
+    packets = build_evidence_packets(top_anchors, captions, events)
+    return rerank_packets(query, packets, top_k=packet_top_k)
+
+
 def run_temporal_rag(
     video_id: str,
     query: str,
@@ -152,10 +167,7 @@ def run_temporal_rag(
     *,
     route: str = "structured",
 ) -> QueryResult:
-    anchors = build_retrieval_anchors(video_id, captions, events)
-    top_anchors = retrieve_anchors(query, anchors, top_k=ANCHOR_TOP_K)
-    packets = build_evidence_packets(top_anchors, captions, events)
-    ranked_packets = rerank_packets(query, packets, top_k=PACKET_TOP_K)
+    ranked_packets = retrieve_temporal_packets(video_id, query, captions, events)
 
     if not ranked_packets or ranked_packets[0].rerank_score < MIN_PACKET_SCORE:
         return QueryResult(
