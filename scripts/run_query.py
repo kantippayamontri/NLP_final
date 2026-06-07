@@ -14,7 +14,8 @@ from temolog.query import analyze_query, parse_query
 from temolog.retrieval import retrieve_captions
 from temolog.router import decide_route
 from temolog.symbolic_cache import get_or_build_events
-from temolog.temporal_rag import run_temporal_rag
+from temolog.temporal_rag import MIN_PACKET_SCORE, retrieve_temporal_packets, run_temporal_rag
+from temolog.vision_fallback import run_vision_fallback
 from temolog.types import QueryResult
 from temolog.video_io import sample_video_frames
 
@@ -141,6 +142,10 @@ def run_auto_route(
     method: str,
     gap_threshold: float,
     min_event_duration: float,
+    video_path: Path | None = None,
+    use_vision_fallback: bool = True,
+    vision_confidence_threshold: float = MIN_PACKET_SCORE,
+    frame_cache_dir: Path = Path("artifacts/frames"),
 ) -> QueryResult:
     pattern, meta = analyze_query(query)
     decision = decide_route(query, pattern, meta)
@@ -184,8 +189,33 @@ def run_auto_route(
         gap_threshold=gap_threshold,
         min_event_duration=min_event_duration,
     )
-    if structured.answer:
+    if structured.answer and structured.confidence >= vision_confidence_threshold:
         return structured
+
+    if use_vision_fallback and video_path is not None:
+        if events is None:
+            events = _get_events(
+                video_id,
+                captions,
+                model=model,
+                method=method,
+                gap_threshold=gap_threshold,
+                min_event_duration=min_event_duration,
+            )
+
+        packets = retrieve_temporal_packets(video_id, query, captions, events)
+        vision = run_vision_fallback(
+            video_id,
+            video_path,
+            query,
+            captions,
+            events,
+            packets,
+            frame_cache_dir=frame_cache_dir,
+            confidence_threshold=vision_confidence_threshold,
+        )
+        if vision.answer:
+            return vision
 
     return run_rag(video_id, captions, query)
 
@@ -205,6 +235,12 @@ def main() -> None:
                         help="Max gap in seconds to merge into one event (default: 0.6)")
     parser.add_argument("--min-event-duration", type=float, default=0.4,
                         help="Minimum event duration in seconds to match (default: 0.4)")
+    parser.add_argument("--no-vision-fallback", action="store_true",
+                        help="Disable OpenRouter Qwen3-VL fallback")
+    parser.add_argument("--vision-threshold", type=float, default=MIN_PACKET_SCORE,
+                        help=f"Minimum confidence to accept VLM answer (default: {MIN_PACKET_SCORE})")
+    parser.add_argument("--frame-cache-dir", type=Path, default=Path("artifacts/frames"),
+                        help="Directory for cached vision frames")
     args = parser.parse_args()
 
     raw_arg = args.video
@@ -230,7 +266,16 @@ def main() -> None:
         pattern, _ = parse_query(args.query)
         result = run_symbolic(video_id, captions, args.query, pattern, model=args.model, method=args.method, gap_threshold=args.gap_threshold, min_event_duration=args.min_event_duration)
     else:  # auto
-        result = run_auto_route(video_id, captions, args.query, model=args.model, method=args.method, gap_threshold=args.gap_threshold, min_event_duration=args.min_event_duration)
+        result = run_auto_route(
+            video_id, captions, args.query,
+            model=args.model, method=args.method,
+            gap_threshold=args.gap_threshold,
+            min_event_duration=args.min_event_duration,
+            video_path=video_path,
+            use_vision_fallback=not args.no_vision_fallback,
+            vision_confidence_threshold=args.vision_threshold,
+            frame_cache_dir=args.frame_cache_dir,
+        )
 
     print(f"Route: {result.route}")
     print(f"Confidence: {result.confidence}")
