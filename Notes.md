@@ -560,3 +560,130 @@ Before: caption + query → different object names → miss
 After:  caption + query → normalized + implied + keyword → match
 ```
 
+## Vision Fallback with OpenRouter Qwen3-VL (2026-06-07)
+
+### Problem
+
+Temporal RAG improves evidence quality but still relies entirely on text captions. If BLIP/Florence-2 captions miss an action, object, or relation, the LLM cannot recover — it has no pixels to verify against. Low-confidence LLM answers slip through or are discarded unnecessarily.
+
+### Solution: Temporal RAG → Vision Verification
+
+Use the OpenRouter VLM `qwen/qwen3-vl-32b-instruct` as a visual fallback when Temporal RAG is not confident enough. The text-first pipeline selects candidate time windows; the VLM checks actual video frames to confirm or correct.
+
+### Architecture
+
+```
+Temporal RAG (text-only)
+    ↓
+  confident? → return answer
+    ↓ no / low confidence
+  take top EvidencePacket
+    ↓
+  select 3-5 representative frames from packet window
+    ↓
+  lazy-cache frames → artifacts/frames/<video_id>/<timestamp_ms>.jpg
+    ↓
+  send frames + packet evidence → Qwen3-VL via OpenRouter
+    ↓
+  VLM confident? → return answer (route="vision_fallback")
+    ↓ no
+  raw caption RAG fallback
+```
+
+### Components
+
+| Module | File | Responsibility |
+|--------|------|----------------|
+| Frame selection + cache | `src/temolog/vision_frames.py` | Select representative timestamps from EvidencePacket, lazy-extract JPEGs via OpenCV |
+| Vision API caller | `src/temolog/vision_fallback.py` | Call Qwen3-VL via OpenRouter, parse structured confidence/answer |
+| Routing integration | `scripts/run_query.py` | Wire vision fallback into `run_auto_route()` after Temporal RAG, before raw RAG |
+| Packet exposure | `src/temolog/temporal_rag.py` | `retrieve_temporal_packets()` exposes ranked packets without triggering text LLM |
+
+### Frame Selection Policy
+
+For the top EvidencePacket, select up to 5 timestamps from:
+- `packet.start_time`, anchor midpoint, `packet.end_time`
+- Overlapping event midpoints (closest to anchor)
+- Caption timestamps within packet range (closest to anchor)
+
+Deduplicated (tolerance: 0.25s), capped at `max_frames`. Example:
+
+```
+Packet: 10.0-20.0s, anchor midpoint: 13.5s
+Event: 13.0-15.0s, captions at 11.0s, 14.0s
+→ frames: 10.0s, 11.0s, 13.5s, 14.0s, 20.0s
+```
+
+### Env Configuration
+
+```bash
+OPENROUTER_API_KEY=<your-openrouter-key>
+OPENROUTER_MODEL=qwen/qwen3-vl-32b-instruct
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+OPENROUTER_HTTP_REFERER=optional
+OPENROUTER_TITLE=TempoLog
+```
+
+Stored in `.env`, read at runtime via `os.environ.get()`. OpenAI-compatible API — uses existing `openai` dependency with `base_url` pointed at OpenRouter.
+
+### CLI Usage
+
+```bash
+# Full pipeline with vision fallback
+python scripts/run_query.py <video_id> "person hold bag"
+
+# Disable vision fallback
+python scripts/run_query.py <video_id> "person hold bag" --no-vision-fallback
+
+# Custom confidence threshold
+python scripts/run_query.py <video_id> "person hold bag" --vision-threshold 0.5
+
+# Custom frame cache directory
+python scripts/run_query.py <video_id> "person hold bag" --frame-cache-dir /path/to/cache
+```
+
+### Routing Flow
+
+```
+auto-route
+  → symbolic match (if router permits)
+  → Temporal RAG / structured
+      → confident (confidence >= 0.45)? → return structured
+      → not confident
+          → video_path available? → select frames → Qwen3-VL
+              → VLM confident? → return vision_fallback
+              → VLM unsure → fall through
+          → no video_path? → fall through
+  → raw caption RAG (final fallback)
+```
+
+### Design Decisions
+
+| Decision | Rationale |
+|----------|-----------|
+| Keep Temporal RAG as text-first retriever | Uses cheap text retrieval to narrow candidate windows before expensive VLM call |
+| Only 3-5 frames per query | VLM latency/cost proportional to frame count; 3-5 frames sufficient for action verification |
+| Lazy frame cache, not full video cache | 9000 frames/video wasteful; VLM needs 3-5/query. Cache only selected frames |
+| Separate `_call_vlm` helper | Consistent with existing `_call_llm` pattern in `llm_answerer.py`; allows clean mocking in tests |
+| OpenRouter via OpenAI-compatible client | No new dependencies; reuse existing `openai` package |
+| Vision fallback before raw caption RAG | VLM provides visual ground truth when text evidence is thin; raw RAG is fallback of last resort |
+
+### Tests
+
+| File | Tests | Coverage |
+|------|-------|----------|
+| `tests/test_vision_frames.py` | 6 | Frame selection, dedup, cache path, cache hit, data URL |
+| `tests/test_vision_fallback.py` | 9 | Prompt building, message construction, confidence/answer parsing, no-API-key, below-threshold, VLM-abstains, above-threshold, empty packets |
+| `tests/test_temporal_rag.py` | 5 (+1 new) | `retrieve_temporal_packets` delegation via run_temporal_rag |
+| `tests/test_run_query_temporal_rag.py` | 3 (+2 new) | Vision fallback fires before raw RAG, vision skipped when video_path=None |
+
+### Before vs After
+
+| Area | Before | After |
+|------|--------|-------|
+| Temporal RAG weak answer | Return no answer or heuristically-scored guess | Vision verification of candidate window |
+| Grounding | Text captions only (no pixel access) | Text + visual frames from exact timestamps |
+| Fallback order | Symbolic → Temporal RAG → raw caption RAG | Symbolic → Temporal RAG → Vision VLM → raw caption RAG |
+| New route | — | `vision_fallback` |
+| CLI control | Auto/symbolic/rag | + `--no-vision-fallback`, `--vision-threshold`, `--frame-cache-dir` |
+| Frames cached | None | Only selected VLM frames (3-5 per query) |
