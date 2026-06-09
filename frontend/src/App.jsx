@@ -887,7 +887,36 @@ function App() {
                                 confidence: {actionExplanation.confidence}
                               </p>
                             )}
+                            {actionExplanation.action_support && (
+                              <p className={`text-[10px] mt-1 font-mono ${
+                                actionExplanation.action_support === "verified" ? "text-emerald-500" :
+                                actionExplanation.action_support === "rejected" ? "text-red-500" :
+                                "text-amber-500"
+                              }`}>
+                                support: {actionExplanation.action_support}
+                              </p>
+                            )}
+                            {actionExplanation.fallback_reason && (
+                              <p className="text-[10px] text-on-surface-variant dark:text-[#c6c6cb] mt-1 leading-tight">
+                                fallback: {actionExplanation.fallback_reason}
+                              </p>
+                            )}
                           </div>
+
+                          {actionExplanation.visual_details && actionExplanation.visual_details.length > 0 && (
+                            <div className="border border-outline-variant dark:border-[#2d3748] rounded-lg bg-[#FAFAF8] dark:bg-[#1a1f26]/30 p-2">
+                              <p className="font-mono text-[9px] uppercase tracking-wider text-on-surface-variant dark:text-[#c6c6cb] font-bold mb-1">
+                                Visible Details
+                              </p>
+                              <div className="flex flex-wrap gap-1">
+                                {actionExplanation.visual_details.map((detail, i) => (
+                                  <span key={i} className="text-[10px] px-2 py-1 rounded-full bg-primary-container/20 dark:bg-[#00f0ff]/10 text-on-surface dark:text-[#e5e2e2] border border-primary/10 dark:border-[#00f0ff]/10">
+                                    {detail}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
 
                           <div className="flex-1 flex flex-col min-h-0">
                             <p className="font-mono text-[9px] uppercase tracking-wider text-on-surface-variant dark:text-[#c6c6cb] font-bold mb-2 shrink-0">

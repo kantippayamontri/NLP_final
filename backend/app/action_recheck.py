@@ -10,6 +10,11 @@ from backend.app.schemas import TimelineAction
 
 KNOWN_NOISY_ACTIONS: set[str] = {"give", "clean", "draw"}
 _UNCERTAIN_RANGE = (0.45, 0.75)
+_STALE_VLM_ERROR_MARKERS = (
+    "ModuleNotFoundError",
+    "OPENROUTER_API_KEY is not set",
+    "VLM API error",
+)
 
 
 def compute_parser_confidence(action: TimelineAction, video_duration: float = 0.0) -> tuple[float, str]:
@@ -163,9 +168,20 @@ def load_recheck_cache(cache_dir: Path, video_id: str) -> dict[str, dict] | None
     if not path.exists():
         return None
     try:
-        return json.loads(path.read_text())
+        cache = json.loads(path.read_text())
     except (json.JSONDecodeError, OSError):
         return None
+    if _contains_stale_vlm_error(cache):
+        return None
+    return cache
+
+
+def _contains_stale_vlm_error(cache: dict[str, dict]) -> bool:
+    for entry in cache.values():
+        reason = str(entry.get("recheck_reason", ""))
+        if any(marker in reason for marker in _STALE_VLM_ERROR_MARKERS):
+            return True
+    return False
 
 
 def save_recheck_cache(cache_dir: Path, video_id: str, actions: list[TimelineAction]) -> None:

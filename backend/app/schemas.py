@@ -62,3 +62,6 @@ class ActionExplanationResponse(BaseModel):
     frame_times: list[float] = []
     evidence: list[str]
     explanation: str
+    visual_details: list[str] = []
+    action_support: str = "uncertain"
+    fallback_reason: str = ""

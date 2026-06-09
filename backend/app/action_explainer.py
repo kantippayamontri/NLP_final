@@ -1,5 +1,6 @@
 import os
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 from temolog.vision_fallback import _call_vlm
@@ -10,6 +11,21 @@ from backend.app.schemas import ActionExplanationResponse, TimelineAction
 
 _NOISY_ACTIONS = {"give", "draw", "clean"}
 _DEFAULT_NEIGHBOR_SECONDS = 3.0
+
+
+@dataclass
+class ExplanationDraft:
+    summary: str
+    confidence: float
+    explanation: str
+    visual_details: list[str]
+    action_support: str
+    fallback_reason: str = ""
+
+    def __iter__(self):
+        yield self.summary
+        yield self.confidence
+        yield self.explanation
 
 
 def find_action(actions: list[TimelineAction], action_id: str) -> TimelineAction | None:
@@ -82,6 +98,10 @@ def should_use_vlm(action: TimelineAction, evidence: list[str]) -> bool:
     return False
 
 
+def vlm_is_available() -> bool:
+    return bool(os.environ.get("OPENROUTER_API_KEY"))
+
+
 def _build_text_llm_prompt(action: TimelineAction, evidence_lines: list[str]) -> str:
     evidence = "\n".join(f"- {line}" for line in evidence_lines) or "- None"
     return (
@@ -111,22 +131,39 @@ def _build_vlm_prompt(action: TimelineAction, evidence_lines: list[str]) -> str:
         f"If proposed action is not visible, say the action is uncertain.\n\n"
         f"Return exactly:\n"
         f"Summary: <one natural sentence>\n"
+        f"Visible details: <semicolon-separated visible details, or none>\n"
+        f"Action support: <verified|uncertain|rejected>\n"
         f"Confidence: <0.0-1.0>\n"
         f"Explanation: <one short reason>"
     )
 
 
-def _parse_model_output(raw: str) -> tuple[str, float, str]:
+def _parse_visual_details(raw: str) -> list[str]:
+    match = re.search(r"Visible details:\s*(.+)", raw, re.IGNORECASE)
+    if not match:
+        return []
+    value = match.group(1).strip()
+    if not value or value.lower() in {"none", "n/a", "not visible"}:
+        return []
+    return [part.strip() for part in re.split(r"[;,]", value) if part.strip()]
+
+
+def _parse_action_support(raw: str) -> str:
+    match = re.search(r"Action support:\s*(verified|uncertain|rejected)", raw, re.IGNORECASE)
+    return match.group(1).lower() if match else "uncertain"
+
+
+def _parse_model_output(raw: str) -> tuple[str, float, str, list[str], str]:
     summary_match = re.search(r"Summary:\s*(.+)", raw, re.IGNORECASE)
     summary = summary_match.group(1).strip() if summary_match else raw[:200]
 
-    conf_match = re.search(r"Confidence:\s*([01](?:\.\d+)?)", raw, re.IGNORECASE)
+    conf_match = re.search(r"Confidence:\s*([+-]?\d+(?:\.\d+)?)", raw, re.IGNORECASE)
     confidence = max(0.0, min(1.0, float(conf_match.group(1)))) if conf_match else 0.5
 
     expl_match = re.search(r"Explanation:\s*(.+)", raw, re.IGNORECASE)
     explanation = expl_match.group(1).strip() if expl_match else raw[:200]
 
-    return (summary, confidence, explanation)
+    return (summary, confidence, explanation, _parse_visual_details(raw), _parse_action_support(raw))
 
 
 def _call_text_llm(prompt: str) -> str:
@@ -167,7 +204,8 @@ def explain_with_text_llm(action: TimelineAction, evidence: list[str]) -> tuple[
         explanation = f"Deterministic fallback using parser evidence ({len(evidence)} lines)."
         return (summary, confidence, explanation)
 
-    return _parse_model_output(raw)
+    summary, confidence, explanation, _, _ = _parse_model_output(raw)
+    return (summary, confidence, explanation)
 
 
 def explain_with_vlm(
@@ -176,7 +214,7 @@ def explain_with_vlm(
     action: TimelineAction,
     evidence: list[str],
     frame_times: list[float],
-) -> tuple[str, float, str]:
+) -> ExplanationDraft:
     frame_paths: list[Path] = []
     for t in frame_times:
         try:
@@ -185,7 +223,7 @@ def explain_with_vlm(
             pass
 
     if not frame_paths:
-        return ("", 0.0, "No frames could be extracted for this action.")
+        return ExplanationDraft("", 0.0, "No frames could be extracted for this action.", [], "uncertain")
 
     prompt = _build_vlm_prompt(action, evidence)
     content: list[dict] = [{"type": "text", "text": prompt}]
@@ -197,9 +235,10 @@ def explain_with_vlm(
 
     raw = _call_vlm([{"role": "user", "content": content}])
     if raw.startswith("No confident answer"):
-        return ("", 0.0, raw)
+        return ExplanationDraft("", 0.0, raw, [], "uncertain")
 
-    return _parse_model_output(raw)
+    summary, confidence, explanation, visual_details, action_support = _parse_model_output(raw)
+    return ExplanationDraft(summary, confidence, explanation, visual_details, action_support)
 
 
 def explain_action(
@@ -218,18 +257,35 @@ def explain_action(
     evidence = collect_action_evidence(action, captions, events)
     frame_times = select_action_frame_times(action)
 
-    if should_use_vlm(action, evidence) and video_path is not None and video_path.exists():
-        summary, confidence, explanation = explain_with_vlm(
+    can_use_vlm = vlm_is_available() and video_path is not None and video_path.exists()
+    visual_details: list[str] = []
+    action_support = "uncertain"
+    fallback_reason = ""
+
+    if can_use_vlm:
+        vlm_result = explain_with_vlm(
             video_id, video_path, action, evidence, frame_times
         )
-        if confidence <= 0.0:
+        if vlm_result.confidence <= 0.0:
+            fallback_reason = vlm_result.explanation
             summary, confidence, explanation = explain_with_text_llm(action, evidence)
             source = "text_llm"
         else:
-            source = "vlm"
+            summary = vlm_result.summary
+            confidence = vlm_result.confidence
+            explanation = vlm_result.explanation
+            visual_details = vlm_result.visual_details
+            action_support = vlm_result.action_support
+            source = "vlm" if should_use_vlm(action, evidence) else "rag+vlm"
     else:
         summary, confidence, explanation = explain_with_text_llm(action, evidence)
         source = "text_llm"
+        if video_path is None:
+            fallback_reason = "VLM skipped because no video path was provided."
+        elif not video_path.exists():
+            fallback_reason = "VLM skipped because the video file was not found."
+        elif not vlm_is_available():
+            fallback_reason = "VLM skipped because OPENROUTER_API_KEY is not set."
 
     return ActionExplanationResponse(
         action_id=action.id,
@@ -241,4 +297,7 @@ def explain_action(
         frame_times=[round(t, 1) for t in frame_times],
         evidence=evidence,
         explanation=explanation,
+        visual_details=visual_details,
+        action_support=action_support,
+        fallback_reason=fallback_reason,
     )

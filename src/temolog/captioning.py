@@ -12,6 +12,22 @@ from transformers import (
 
 from temolog.types import CaptionRecord
 
+_CAPTION_PREFIXES = (
+    "The image shows ",
+    "This image shows ",
+    "The image depicts ",
+    "This image depicts ",
+    "In this image, ",
+    "In the image, ",
+)
+
+
+def clean_caption_text(text: str) -> str:
+    for prefix in _CAPTION_PREFIXES:
+        if text.startswith(prefix):
+            return text[len(prefix):]
+    return text
+
 
 def load_cached_captions(cache_path: Path) -> list[CaptionRecord]:
     if not cache_path.exists():
@@ -21,6 +37,7 @@ def load_cached_captions(cache_path: Path) -> list[CaptionRecord]:
     for item in payload:
         if "model" not in item:
             item["model"] = "blip"
+        item["text"] = clean_caption_text(item["text"])
         records.append(CaptionRecord(**item))
     return records
 
@@ -118,7 +135,7 @@ def generate_captions(
 
     for frame_info in frames:
         image = Image.fromarray(frame_info["frame"][:, :, ::-1])
-        text = generate_fn(processor, _model, image)
+        text = clean_caption_text(generate_fn(processor, _model, image))
         captions.append(
             CaptionRecord(
                 video_id=video_id,

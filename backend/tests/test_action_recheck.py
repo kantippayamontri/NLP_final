@@ -135,6 +135,20 @@ class TestRecheckCache:
         result = load_recheck_cache(tmp_path / "cache", "nonexistent")
         assert result is None
 
+    def test_load_rejects_stale_vlm_infrastructure_error(self, tmp_path):
+        cache_dir = tmp_path / "cache"
+        cache_path = cache_dir / "recheck" / "test_video.json"
+        cache_path.parent.mkdir(parents=True)
+        cache_path.write_text(
+            '{"draw-1": {"parser_confidence": 0.5, "recheck_status": "uncertain", '
+            '"recheck_confidence": 0.0, "recheck_reason": '
+            '"No confident answer: VLM API error (ModuleNotFoundError)"}}'
+        )
+
+        result = load_recheck_cache(cache_dir, "test_video")
+
+        assert result is None
+
 
 class TestVlmVerifyAction:
     def test_no_api_key_returns_uncertain(self, monkeypatch):

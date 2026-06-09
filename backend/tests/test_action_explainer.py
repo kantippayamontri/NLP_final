@@ -104,24 +104,30 @@ class TestBuildPrompts:
         prompt = _build_vlm_prompt(action, ["Recheck: uncertain (confidence=0.45)"])
         assert "draw" in prompt
         assert "21.0-28.0s" in prompt
+        assert "Visible details:" in prompt
+        assert "Action support:" in prompt
 
 
 class TestParseModelOutput:
     def test_parses_valid_output(self):
-        raw = "Summary: The person washes dishes.\nConfidence: 0.9\nExplanation: Visible soap and sink."
-        summary, confidence, explanation = _parse_model_output(raw)
+        raw = "Summary: The person washes dishes.\nVisible details: yellow shirt; kitchen sink\nAction support: verified\nConfidence: 0.9\nExplanation: Visible soap and sink."
+        summary, confidence, explanation, visual_details, action_support = _parse_model_output(raw)
         assert summary == "The person washes dishes."
         assert confidence == 0.9
         assert "soap" in explanation
+        assert visual_details == ["yellow shirt", "kitchen sink"]
+        assert action_support == "verified"
 
     def test_default_on_missing_fields(self):
         raw = "Some unstructured text"
-        summary, confidence, explanation = _parse_model_output(raw)
+        summary, confidence, explanation, visual_details, action_support = _parse_model_output(raw)
         assert confidence == 0.5
+        assert visual_details == []
+        assert action_support == "uncertain"
 
     def test_clamps_confidence(self):
         raw = "Summary: test\nConfidence: 2.5\nExplanation: test"
-        _, confidence, _ = _parse_model_output(raw)
+        _, confidence, _, _, _ = _parse_model_output(raw)
         assert 0.0 <= confidence <= 1.0
 
 
@@ -233,7 +239,7 @@ class TestExplainAction:
             lambda _p: "data:image/jpeg;base64,AAA",
         )
         def fake_vlm(_messages):
-            return "Summary: person draws.\nConfidence: 0.9\nExplanation: visible."
+            return "Summary: person draws.\nVisible details: person in yellow shirt; table nearby\nAction support: verified\nConfidence: 0.9\nExplanation: visible."
         monkeypatch.setattr(
             "backend.app.action_explainer._call_vlm", fake_vlm
         )
@@ -244,6 +250,33 @@ class TestExplainAction:
         )
         assert result.source == "vlm"
         assert result.confidence > 0
+        assert result.action_support == "verified"
+        assert "person in yellow shirt" in result.visual_details
+
+    def test_verified_normal_action_uses_vlm_when_available(self, monkeypatch, tmp_path):
+        video_path = tmp_path / "test.mp4"
+        video_path.write_text("fake")
+        monkeypatch.setenv("OPENROUTER_API_KEY", "fake")
+        monkeypatch.setattr(
+            "backend.app.action_explainer.extract_frame_at_time",
+            lambda *a, **kw: tmp_path / "fake_frame.jpg",
+        )
+        monkeypatch.setattr(
+            "backend.app.action_explainer.image_to_data_url",
+            lambda _p: "data:image/jpeg;base64,AAA",
+        )
+        monkeypatch.setattr(
+            "backend.app.action_explainer._call_vlm",
+            lambda _messages: "Summary: person holds an item.\nVisible details: yellow shirt; counter area\nAction support: verified\nConfidence: 0.82\nExplanation: frames show hand-object interaction.",
+        )
+        action = _make_action("hold", 2.2, 17.0, action_id="hold-001", recheck_status="verified")
+        result = explain_action(
+            "test", "hold-001", [action], [], [],
+            video_path=video_path,
+        )
+        assert result.source == "rag+vlm"
+        assert result.action_support == "verified"
+        assert result.visual_details == ["yellow shirt", "counter area"]
 
     def test_unknown_action_raises_value_error(self):
         action = _make_action("wash")
@@ -265,6 +298,9 @@ class TestExplainAction:
         assert isinstance(result.summary, str) and len(result.summary) > 0
         assert isinstance(result.confidence, float)
         assert result.source in {"text_llm", "vlm"}
+        assert isinstance(result.visual_details, list)
+        assert result.action_support in {"verified", "uncertain", "rejected"}
+        assert isinstance(result.fallback_reason, str)
         assert isinstance(result.evidence, list)
         assert isinstance(result.explanation, str)
 
