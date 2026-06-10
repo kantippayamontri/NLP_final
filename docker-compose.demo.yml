@@ -1,0 +1,9 @@
+services:
+  temolog-demo:
+    build:
+      context: .
+      dockerfile: Dockerfile.demo
+    container_name: temolog-demo
+    ports:
+      - "8000:8000"
+    restart: unless-stopped

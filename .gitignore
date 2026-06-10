@@ -1,4 +1,5 @@
 # Python-generated files
+*.docx
 artifacts/
 uv.lock
 data/
@@ -191,3 +192,26 @@ poetry.toml
 pyrightconfig.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python
+
+# Project-specific ignores
+
+# Generated demo cache
+test_nlp_project/demo_cache/
+
+# Runtime back-end caches
+backend/cache/
+
+# Vite dev cache
+frontend/.vite/
+
+# Broken symlink
+frontend/public/test_nlp_project
+
+# LibreOffice lock files
+.~lock.*
+
+# Scratch / temp work
+scratch/
+
+# Generated images/diagrams
+overview_image.png

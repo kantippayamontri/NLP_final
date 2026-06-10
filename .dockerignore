@@ -1,0 +1,52 @@
+# Version control
+.git
+.gitignore
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+build/
+dist/
+wheels/
+.venv
+*.so
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/public/test_nlp_project
+
+# Backend caches (mounted as volume at runtime)
+backend/cache/
+artifacts/
+artifacts/frames/
+
+# Tests
+tests/
+backend/tests/
+
+# Documentation
+docs/
+*.md
+!README.md
+
+# Scratch / temp
+scratch/
+*.docx
+*.docx#
+!~lock.*
+
+# Environment (handled via docker-compose env_file)
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# graphify output
+graphify-out/
+
+# Keep test_nlp_project for demo data (COPY in Dockerfile)

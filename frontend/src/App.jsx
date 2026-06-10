@@ -61,7 +61,6 @@ function App() {
   const [actionExplanation, setActionExplanation] = useState(null);
   const [isExplainingAction, setIsExplainingAction] = useState(false);
 
-  const timerRef = useRef(null);
   const logTimerRef = useRef(null);
   const timelineRef = useRef(null);
   const videoRef = useRef(null);
@@ -99,21 +98,8 @@ function App() {
     }
   }, [theme]);
 
-  useEffect(() => {
-    if (isPlaying) {
-      timerRef.current = setInterval(() => {
-        setCurrentTime((prev) => {
-          if (prev >= duration) return 0.0;
-          return Math.min(duration, +(prev + 0.1).toFixed(1));
-        });
-      }, 100);
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-    }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [isPlaying, duration]);
+  // Playback time is driven by the real <video> element via onTimeUpdate.
+  // No synthetic interval needed — avoids progress-bar restart when video ends.
 
   const fetchTimeline = useCallback(async (vid) => {
     setLoading(true);
@@ -679,6 +665,12 @@ function App() {
                       const dur = e.target.duration;
                       if (dur && dur > 0 && isFinite(dur)) setDuration(dur);
                     }}
+                    onPlay={() => setIsPlaying(true)}
+                    onPause={() => setIsPlaying(false)}
+                    onEnded={() => {
+                      setIsPlaying(false);
+                      setCurrentTime(duration);
+                    }}
                     playsInline
                     preload="auto"
                   />
@@ -726,10 +718,16 @@ function App() {
                       <div className="flex items-center gap-md">
                         <button onClick={() => {
                           if (videoRef.current) {
-                            if (isPlaying) videoRef.current.pause();
-                            else videoRef.current.play().catch(() => {});
+                            if (isPlaying) {
+                              videoRef.current.pause();
+                            } else {
+                              if (videoRef.current.ended) {
+                                videoRef.current.currentTime = 0;
+                                setCurrentTime(0);
+                              }
+                              videoRef.current.play().catch(() => {});
+                            }
                           }
-                          setIsPlaying(!isPlaying);
                         }} className="hover:text-primary dark:hover:text-[#00f0ff] transition-colors p-1 flex items-center justify-center" title={isPlaying ? "Pause" : "Play"}>
                           <span className="material-symbols-outlined !text-[24px]">
                             {isPlaying ? "pause" : "play_arrow"}
